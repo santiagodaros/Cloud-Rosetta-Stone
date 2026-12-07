@@ -1,0 +1,19 @@
+{
+  "$comment": "Assets 3D de terceros para los juegos (F4-23). Créditos y licencias en docs/ASSETS.md.",
+  "hdri": {
+    "fireplace": { "file": "hdri/fireplace_1k.hdr", "source": "https://polyhaven.com/a/fireplace", "license": "CC0-1.0", "use": "Iluminación cálida de interior (Terminal)" },
+    "kloppenheim_06_puresky": { "file": "hdri/kloppenheim_06_puresky_1k.hdr", "source": "https://polyhaven.com/a/kloppenheim_06_puresky", "license": "CC0-1.0", "use": "Cielo de atardecer (Migración)" }
+  },
+  "textures": {
+    "wood_table_001": { "maps": { "diff": "textures/wood_table_001_diff_1k.jpg", "normal": "textures/wood_table_001_nor_gl_1k.jpg", "rough": "textures/wood_table_001_rough_1k.jpg" }, "source": "https://polyhaven.com/a/wood_table_001", "license": "CC0-1.0", "use": "Escritorio (Terminal)" },
+    "metal_plate": { "maps": { "diff": "textures/metal_plate_diff_1k.jpg", "normal": "textures/metal_plate_nor_gl_1k.jpg", "rough": "textures/metal_plate_rough_1k.jpg" }, "source": "https://polyhaven.com/a/metal_plate", "license": "CC0-1.0", "use": "Piso del datacenter (Guardia 3 AM)" }
+  },
+  "models": {
+    "platform-grass-large-round": { "file": "models/kenney-platformer/platform-grass-large-round.glb", "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer", "license": "MIT", "use": "Islas (Migración)" },
+    "cloud": { "file": "models/kenney-platformer/cloud.glb", "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer", "license": "MIT", "use": "Nubes (Migración)" },
+    "flag": { "file": "models/kenney-platformer/flag.glb", "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer", "license": "MIT", "use": "Bandera al completar el puente (Migración)" },
+    "grass": { "file": "models/kenney-platformer/grass.glb", "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer", "license": "MIT", "use": "Pasto decorativo (Migración)" },
+    "grass-trees": { "file": "models/kenney-city/grass-trees.glb", "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder", "license": "MIT", "use": "Árboles (Migración)" },
+    "grass-trees-tall": { "file": "models/kenney-city/grass-trees-tall.glb", "source": "https://github.com/KenneyNL/Starter-Kit-City-Builder", "license": "MIT", "use": "Árboles altos (Migración)" }
+  }
+}
