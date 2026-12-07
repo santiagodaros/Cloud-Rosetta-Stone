@@ -1,4 +1,4 @@
-# Hacktoberfest en Letra Chica
+# Hacktoberfest en Nube a Nube
 
 Guía corta para sumar un PR que cuente y que se mergee rápido. Las reglas del evento cambian de un año al
 otro: confirmá las vigentes en [hacktoberfest.com](https://hacktoberfest.com).

@@ -1,6 +1,6 @@
 # Kit de lanzamiento — Fase 2
 
-Todo lo necesario para lanzar Letra Chica. Los textos se pegan tal cual; los links usan `{SITE}`, que es
+Todo lo necesario para lanzar Nube a Nube. Los textos se pegan tal cual; los links usan `{SITE}`, que es
 `BRAND.site` en [`src/lib/brand.ts`](../../src/lib/brand.ts).
 
 | Archivo | Para qué |

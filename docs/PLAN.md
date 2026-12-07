@@ -1,4 +1,4 @@
-# Letra Chica — Plan de producto y ejecución
+# Nube a Nube — Plan de producto y ejecución
 
 > Plan vivo. Se actualiza al cerrar cada fase. Base: [`ANALISIS-END-TO-END.md`](./ANALISIS-END-TO-END.md).
 > Última actualización: 2026-10-06 (cierre de Fase 1).
@@ -106,6 +106,7 @@ el repo); el checklist está en [`docs/launch/README.md`](./launch/README.md).
 | ID | Tarea | Estado | Resultado |
 |---|---|---|---|
 | F2-01 | Validar nombre | ✅ | Renombrado a **Letra Chica**: "Cloud Rosetta" colisiona con dos repos de GitHub (uno con el mismo concepto) y la marca "Rosetta Stone". Dominio: a verificar por el mantenedor |
+| F2-01b | Nombre más simple | ✅ | Renombrado a **Nube a Nube** (dic. 2026): dice qué hace (pasar de una nube a otra) sin depender del juego de palabras. En la UI, "letra chica" pasa a "advertencias". Las claves de `localStorage` conservan el prefijo `letra-chica:` para no borrar el progreso guardado. Pendiente del mantenedor: renombrar el repo y el proyecto de Vercel (GitHub redirige los links viejos) |
 | F2-02 | Post de expectativa | ✅ borrador | 2 variantes en `launch/linkedin.md` |
 | F2-03 | Lanzamiento: LinkedIn, Show HN, Reddit | ✅ borrador | `launch/linkedin.md`, `launch/show-hn-y-reddit.md` |
 | F2-04 | Post de letra chica con copy corregido | ✅ borrador | Peek-Lock = at-least-once; 2 variantes |

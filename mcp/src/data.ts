@@ -16,7 +16,7 @@ let cache: { at: number; ds: Dataset } | undefined;
 async function readJson(base: string, name: string): Promise<Record<string, unknown>> {
   if (/^https?:\/\//.test(base)) {
     const url = new URL(`${name}.json`, base.endsWith('/') ? base : `${base}/`);
-    const res = await fetch(url, { headers: { 'User-Agent': 'letra-chica-mcp' } });
+    const res = await fetch(url, { headers: { 'User-Agent': 'nube-a-nube-mcp' } });
     if (!res.ok) throw new Error(`GET ${url} → ${res.status}`);
     return (await res.json()) as Record<string, unknown>;
   }

@@ -1,4 +1,5 @@
 /** Lado cliente de "Mi nube" (F4-09): sin cuentas ni trackers, solo localStorage. */
+// Las claves de localStorage conservan el prefijo del nombre anterior para no perder lo guardado.
 export const ORIGIN_KEY = 'letra-chica:origin';
 const PROVIDERS = ['azure', 'aws', 'gcp'] as const;
 
