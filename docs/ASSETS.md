@@ -20,7 +20,7 @@ listados en [`manifest.json`](../public/assets/3d/manifest.json), con su fuente,
 | `kloppenheim_06_puresky_1k.hdr` | HDRI | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/kloppenheim_06_puresky> |
 | `wood_table_001_*_1k.jpg` (diff, normal GL, rough) | Textura PBR | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/wood_table_001> |
 | `metal_plate_*_1k.jpg` (diff, normal GL, rough) | Textura PBR | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/metal_plate> |
-| `kenney-platformer/*.glb` (platform-grass-large-round, cloud, flag, grass) y su `colormap.png` | Modelos | Kenney | MIT | <https://github.com/KenneyNL/Starter-Kit-3D-Platformer> |
+| `kenney-platformer/*.glb` (platform-grass-large-round, platform-medium, cloud, flag, grass, coin, character con animaciones) y su `colormap.png` | Modelos | Kenney | MIT | <https://github.com/KenneyNL/Starter-Kit-3D-Platformer> |
 | `kenney-city/*.glb` (grass-trees, grass-trees-tall) y su `colormap.png` | Modelos | Kenney | MIT | <https://github.com/KenneyNL/Starter-Kit-City-Builder> |
 
 Poly Haven publica todo bajo CC0: no exige atribución, pero la dejamos igual. Los starter kits de
