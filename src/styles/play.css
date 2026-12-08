@@ -127,6 +127,8 @@
 .play .pr .bar i{display:block;height:100%;border-radius:999px}
 .play .pr .n{font-family:var(--mono);font-size:12.5px;color:var(--dim);text-align:right}
 .play .ovc .lrn{color:#e8c35a;font-weight:500}
+.play .ovc .unl{color:#7cf2ff;font-weight:600}
+.play .sets .shint{margin:-6px 0 0;font-size:12px;text-align:right}
 
 /* Repaso del día, racha, medallas y nube de origen */
 .play .daily{display:grid;gap:12px;padding:16px 18px}
