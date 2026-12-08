@@ -11,7 +11,8 @@ El sitio no usa logos ni íconos oficiales de los proveedores. Si en el futuro s
 íconos de arquitectura oficiales, se documentarán aquí sus términos de uso.
 
 Los juegos usan assets 3D de terceros (Poly Haven, CC0; Kenney, MIT). El detalle de cada archivo,
-su fuente y su licencia está en [docs/ASSETS.md](docs/ASSETS.md).
+su fuente y su licencia está en [docs/ASSETS.md](docs/ASSETS.md). El motor 3D es
+[Three.js](https://github.com/mrdoob/three.js) (MIT).
 
 El contenido es informativo. Verificá siempre contra la documentación oficial enlazada en cada gotcha
 antes de tomar decisiones de producción.

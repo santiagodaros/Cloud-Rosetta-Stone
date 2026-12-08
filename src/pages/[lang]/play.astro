@@ -1,0 +1,99 @@
+---
+import { BRAND } from '../../lib/brand.ts';
+import Base from '../../layouts/Base.astro';
+import { gotchaCapability } from '../../lib/guide.ts';
+import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../lib/i18n.ts';
+import { maskProviderTerms } from '../../lib/mask.ts';
+import { capabilitiesHref, patternHref } from '../../lib/paths.ts';
+import { PROVIDERS } from '../../lib/schema.ts';
+import { allGotchas, site } from '../../lib/site.ts';
+import '../../styles/play.css';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const s = ui(lang);
+
+// Todo se resuelve en build time: el cliente recibe las advertencias y servicios ya localizados.
+const g = allGotchas.map(({ pattern, provider, gotcha, anchor }) => {
+  const cap = gotchaCapability(pattern, gotcha) ?? null;
+  const title = t(gotcha.title, lang);
+  return {
+    key: `${pattern.id}:${provider}:${gotcha.id}`,
+    p: provider,
+    t: title,
+    mt: maskProviderTerms(title),
+    b: t(gotcha.body, lang).replace(/\s+/g, ' ').trim(),
+    sev: gotcha.severity,
+    src: gotcha.sources.slice(0, 1),
+    cap,
+    href: `${patternHref(lang, pattern.id, 'all')}#${anchor}`,
+    capHref: cap ? `${capabilitiesHref(lang)}#${cap}` : null,
+  };
+});
+const caps = site.capabilities.map((c) => ({
+  id: c.id,
+  name: t(c.name, lang),
+  p: Object.fromEntries(
+    PROVIDERS.map((p) => {
+      const e = c.providers[p];
+      return [p, 'services' in e ? [{ s: t(e.services[0].service, lang) }] : [{ s: null, none: 1 }]];
+    }),
+  ),
+}));
+const names = Object.fromEntries(PROVIDERS.map((p) => [p, [...new Set([PROVIDER_META[p].short, PROVIDER_META[p].name])]]));
+const data = { g, caps, names, base: import.meta.env.BASE_URL.replace(/\/?$/, '/') };
+const games = [
+  ['enrutador', 'Enrutador', 'Agarrá los paquetes de la cinta y llevalos al portal de su nube.'],
+  ['migracion', 'Migración', 'Cargá cada servicio por las plataformas hasta su equivalente.'],
+  ['guardia', 'Guardia 3 AM', 'Tomá el ticket del rack que titila y derivalo al equipo correcto.'],
+  ['terminal', 'Terminal', 'Buscá la respuesta correcta y metela en la consola.'],
+];
+---
+
+<Base lang={lang} title={`${s.playTitle} — ${BRAND.name}`} description={s.playIntro} altPath="play/">
+  <h1 class="lc-h1">{s.playTitle}</h1>
+  <p class="lc-lead">{s.playIntro}</p>
+  {s.playLangNote && <p class="mb-4 text-sm text-muted">{s.playLangNote}</p>}
+
+  <div class="play" id="play">
+    <div class="sr-only" id="play-live" aria-live="polite"></div>
+    <div class="grid gap-3 md:grid-cols-2">
+      <section class="card prog" id="play-progress" aria-label="Progreso"></section>
+      <section class="card daily" id="play-daily" aria-label="Repaso del día"></section>
+    </div>
+    <div class="ghub" role="group" aria-label="Juegos">
+      {
+        games.map(([id, name, desc], i) => (
+          <button type="button" class="gcard" data-game={id} aria-pressed="false">
+            <span class="font-mono text-sm text-muted">{i + 1}</span>
+            <span>
+              <b>{name}</b>
+              <small>{desc} 3 niveles.</small>
+            </span>
+            <em />
+          </button>
+        ))
+      }
+    </div>
+    <div class="card arena">
+      <div class="stage3" id="stage3">
+        <canvas id="c3" aria-hidden="true"></canvas>
+        <div class="ov" id="ov"></div>
+        <div class="nogl" id="nogl" hidden>Tu navegador no pudo iniciar el 3D. Probá con otro navegador o activá la aceleración por hardware.</div>
+      </div>
+      <div class="hud2" id="hud2"></div>
+    </div>
+    <noscript><p>{s.playNoScript}</p></noscript>
+  </div>
+  <script type="application/json" id="play-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+</Base>
+
+<script>
+  import { initPlay } from '../../scripts/play/games.js';
+
+  const raw = document.getElementById('play-data')?.textContent;
+  if (raw) initPlay(JSON.parse(raw));
+</script>

@@ -1,6 +1,6 @@
 # Assets de terceros
 
-Assets 3D que usan los juegos (F4-23). Viven en [`public/assets/3d/`](../public/assets/3d/) y están
+Assets 3D que usan los juegos de `/play/` (F4-23), cargados por `src/scripts/play/games.js`. Viven en [`public/assets/3d/`](../public/assets/3d/) y están
 listados en [`manifest.json`](../public/assets/3d/manifest.json), con su fuente, licencia y uso.
 
 ## Reglas para sumar assets

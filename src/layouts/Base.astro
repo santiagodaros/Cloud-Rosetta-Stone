@@ -3,7 +3,7 @@ import { BRAND } from '../lib/brand.ts';
 import '../styles/global.css';
 import { ui, LOCALES, PROVIDER_META, type Locale } from '../lib/i18n.ts';
 import { PROVIDERS } from '../lib/schema.ts';
-import { adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, practiceHref } from '../lib/paths.ts';
+import { adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, playHref, practiceHref } from '../lib/paths.ts';
 
 interface Props {
   lang: Locale;
@@ -22,9 +22,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImageUrl = new URL(href(ogImage), Astro.site).href;
 // Pestaña activa según la sección de la URL (sin prefijo de idioma).
 const rest = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '').replace(/^\/(es|en)\//, '');
-const section = /^patterns\//.test(rest) ? 'patterns' : /^(capabilities|concepts|terraform)\//.test(rest) ? 'dictionary' : /^decide\//.test(rest) ? 'decide' : /^practice\//.test(rest) ? 'practice' : /^exams\//.test(rest) ? 'exams' : /^guide\//.test(rest) ? 'guide' : '';
+const section = /^patterns\//.test(rest) ? 'patterns' : /^(capabilities|concepts|terraform)\//.test(rest) ? 'dictionary' : /^decide\//.test(rest) ? 'decide' : /^practice\//.test(rest) ? 'practice' : /^exams\//.test(rest) ? 'exams' : /^guide\//.test(rest) ? 'guide' : /^play\//.test(rest) ? 'play' : '';
 const tabs = [
   { id: 'guide', label: s.guideNav, href: guideHref(lang) },
+  { id: 'play', label: s.playNav, href: playHref(lang) },
   { id: 'patterns', label: s.patterns, href: `${homeHref(lang)}#patterns` },
   { id: 'dictionary', label: s.dictionary, href: capabilitiesHref(lang) },
   { id: 'decide', label: s.decideTab, href: decideHref(lang) },
@@ -148,6 +149,9 @@ const tabs = [
     </footer>
     <script>
       import { applyOrigin, ORIGIN_KEY } from '../lib/origin-client.ts';
+      import { trackRoute } from '../lib/route-client.ts';
+
+      trackRoute(location.pathname);
 
       const picker = document.getElementById('origin-picker');
       const select = document.getElementById('origin-select') as HTMLSelectElement | null;

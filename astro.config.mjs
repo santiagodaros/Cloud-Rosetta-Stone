@@ -14,5 +14,6 @@ export default defineConfig({
   base,
   trailingSlash: 'ignore',
   build: { format: 'directory' },
-  vite: { plugins: [tailwindcss()] },
+  // Three.js (solo en /play) pesa ~700 KB minificado: es esperado, no un error de chunking.
+  vite: { plugins: [tailwindcss()], build: { chunkSizeWarningLimit: 800 } },
 });
