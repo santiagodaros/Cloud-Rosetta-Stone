@@ -7,6 +7,7 @@
  */
 import { applyOrigin, ORIGIN_KEY } from '../../lib/origin-client.ts';
 import { STR } from './strings.js';
+import { makeAudio } from './audio.js';
 import { dailyReview, dayKey, mastery, medal, pickIndex, record, streak, weight } from '../../lib/learning.ts';
 
 /*
@@ -31,7 +32,7 @@ function loadThree() {
 }
 /* Celulares y pantallas chicas arrancan con menos resolución y sombras más chicas. */
 const LOW = () => matchMedia('(pointer: coarse)').matches || innerWidth < 760;
-const vibrate = (ms) => { try { if (store.get('sfx', true) && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+const vibrate = (ms) => { try { if (set().vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 const C = { azure: 'Azure', aws: 'AWS', gcp: 'GCP' };
 const K = ['aws', 'azure', 'gcp'];
 const SEVO = ['security', 'iam', 'networking', 'cost', 'reliability', 'operations'];
@@ -43,7 +44,13 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('nube-a-nube:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('nube-a-nube:' + k, JSON.stringify(v)); } catch (e) {} },
 };
+/* Ajustes del jugador. `sound` es el interruptor general de siempre (clave 'sfx'). */
+const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto' };
+const set = () => Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) });
+/** Sacudón, hitstop, FOV y puntos flotantes: se apagan con reduced motion o desde Ajustes. */
+const fxOn = () => !RM() && set().fx;
 const ICONS = {
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   flash: '<path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/>',
@@ -115,15 +122,15 @@ const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
 /* ---------- Motor común ---------- */
 function makeEngine(cv, o) {
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-  let pr = Math.min(devicePixelRatio, LOW() ? 1.5 : 2); r.setPixelRatio(pr); r.localClippingEnabled = true; r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  const QL = set().quality; let pr = QL === 'low' ? 1 : Math.min(devicePixelRatio, LOW() ? 1.5 : 2); r.setPixelRatio(pr); r.localClippingEnabled = true; r.shadowMap.enabled = !!o.shadows && QL !== 'low'; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = o.exposure || 1.1;
   const sc = new THREE.Scene(); sc.background = new THREE.Color(o.bg); if (o.fog) sc.fog = new THREE.FogExp2(o.bg, o.fog);
   const cam = new THREE.PerspectiveCamera(o.fov || 45, 1, 0.1, 200);
   let comp = null, bloom = null;
-  try { if (o.bloom && THREE.EffectComposer && THREE.UnrealBloomPass) { comp = new THREE.EffectComposer(r); comp.addPass(new THREE.RenderPass(sc, cam)); bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), o.bloom[0], o.bloom[1], o.bloom[2]); comp.addPass(bloom); } } catch (e) { comp = null; }
+  try { if (o.bloom && QL !== 'low' && THREE.EffectComposer && THREE.UnrealBloomPass) { comp = new THREE.EffectComposer(r); comp.addPass(new THREE.RenderPass(sc, cam)); bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), o.bloom[0], o.bloom[1], o.bloom[2]); comp.addPass(bloom); } } catch (e) { comp = null; }
   const E = { r, sc, cam, comp, fns: [], tws: [], raf: 0, t0: performance.now(), dead: false, paused: false, vis: true, q: 0, trauma: 0, hs: 0, kick: 0, fov0: 0 };
   /* Game feel: hitstop congela la simulación un instante, el kick abre el FOV y el trauma sacude la cámara. */
-  E.feel = (ok) => { if (RM()) return; E.hs = Math.max(E.hs, ok ? 0.05 : 0.11); E.trauma = Math.min(1, E.trauma + (ok ? 0.12 : 0.2)); if (ok) { if (!E.kick) E.fov0 = cam.fov; E.kick = Math.min(7, E.kick + 3.5); } };
+  E.feel = (ok) => { if (!fxOn()) return; E.hs = Math.max(E.hs, ok ? 0.05 : 0.11); E.trauma = Math.min(1, E.trauma + (ok ? 0.12 : 0.2)); if (ok) { if (!E.kick) E.fov0 = cam.fov; E.kick = Math.min(7, E.kick + 3.5); } };
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { E.vis = es[0].isIntersecting; }) : null; if (io) io.observe(cv);
   E.size = () => { const b = cv.parentElement.getBoundingClientRect(); r.setSize(b.width, b.height, false); if (comp) comp.setSize(b.width, b.height); cam.aspect = b.width / b.height; if (o.onSize) o.onSize(b.width, b.height, cam); cam.updateProjectionMatrix(); };
   E.size(); addEventListener('resize', E.size);
@@ -146,7 +153,7 @@ function makeEngine(cv, o) {
     const raw = (now - last) / 1000; last = now;
     if (!E.vis) return;
     if (E.paused) { (comp ? comp.render() : r.render(sc, cam)); return; }
-    if (GM.running && raw < 0.25) adapt(raw);
+    if (GM.running && raw < 0.25 && QL === 'auto') adapt(raw);
     const dt = Math.max(0, Math.min(0.05, raw));
     E.tws = E.tws.filter((a) => { const p = Math.min(1, (now - a.t) / a.ms); const e = a.ez(p); for (const k in a.to) a.obj[k] = a.from[k] + (a.to[k] - a.from[k]) * e; if (p >= 1) { a.done && a.done(); return false; } return true; });
     let gdt = dt; if (E.hs > 0) { E.hs -= dt; gdt = dt * 0.06; }
@@ -179,16 +186,16 @@ function burst(E, pos, color, n = 40) {
   E.fns.push(f);
 }
 /** Sacudón por trauma: se suma por evento y decae solo; el avatar lo aplica después de seguir al personaje. */
-function shake(E, amt = 0.25) { if (RM()) return; E.trauma = Math.min(1, E.trauma + amt * 1.6); }
+function shake(E, amt = 0.25) { if (!fxOn()) return; E.trauma = Math.min(1, E.trauma + amt * 1.6); }
 
 function startScreen() {
   const g = GAMES.find((x) => x[0] === GM.id);
-  return `<div class="ovc"><span class="k2" style="margin:0">${g[1]}${best(g[0]) ? ' · ' + S.bestShort + ' ' + NF(best(g[0])) : ''}</span><h2>${esc(g[2])}</h2><p>${S.how[GM.id]} ${S.mv}</p><button type="button" class="btn pri" data-gstart>${ic('flash')}${S.start}</button></div>`;
+  return `<div class="ovc"><span class="k2" style="margin:0">${g[1]}${best(g[0]) ? ' · ' + S.bestShort + ' ' + NF(best(g[0])) : ''}</span><h2>${esc(g[2])}</h2><p>${S.how[GM.id]} ${S.mv}</p><div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('flash')}${S.start}</button><button type="button" class="btn" data-gset>${ic('gear')}${S.settings}</button></div></div>`;
 }
 async function mountGame() {
   if (GM.eng) { GM.eng.dispose(); GM.eng = null; }
   if (GM.cleanup) { GM.cleanup(); GM.cleanup = null; }
-  GM.running = false; setPause(false); showPauseBtn(false);
+  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false;
   const cv = document.getElementById('c3'); if (!cv) return;
   const ov = document.getElementById('ov'); ov.hidden = false;
   document.getElementById('hud2').innerHTML = '';
@@ -202,7 +209,7 @@ async function mountGame() {
   try { GM.eng = ({ enrutador: gRouter, migracion: gIsland, guardia: gOncall, terminal: gTerminal })[GM.id](cv); } catch (e) { console.error(e); document.getElementById('nogl').hidden = false; }
 }
 function endScreen(score, lines, share, review) {
-  GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]);
+  GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]); AU.music.stop(); AU.sfx.win();
   const rec = setBest(GM.id, score);
   const ov = document.getElementById('ov'); if (!ov) return;
   const learned = GM.sessNew ? `<p class="lrn">${S.learned(GM.sessNew, progStats().dom)}</p>` : '';
@@ -231,7 +238,7 @@ function dust(E, pos, y) {
 }
 /** Puntos ganados: suben sobre el personaje y se desvanecen. */
 function popup(E, pos, text) {
-  if (RM()) return;
+  if (!fxOn()) return;
   const sp = textSprite(text, { w: 260, size: 64, pad: 10, lines: 1, bg: 'rgba(0,0,0,0)', border: 'rgba(0,0,0,0)', fg: '#ffe17a', scale: 0.0055 });
   const bx = sp.scale.x, by = sp.scale.y; sp.material.depthTest = false; sp.renderOrder = 10; sp.position.set(pos.x, pos.y + 2.3, pos.z); E.sc.add(sp); let life = 0;
   const f = (dt, t, rdt) => { life += rdt || dt; sp.position.y += (rdt || dt) * 1.1; sp.material.opacity = Math.min(1, 3 - life * 3); const s = life < 0.12 ? 0.6 + life * 4 : 1; sp.scale.set(bx * s, by * s, 1); if (life > 1) { E.sc.remove(sp); sp.material.map.dispose(); sp.material.dispose(); E.fns.splice(E.fns.indexOf(f), 1); } };
@@ -343,8 +350,8 @@ function makeAvatar(E, cv, o) {
   };
   E.fns.push(A.update);
   // entrada
-  const onKey = (e) => { if (!A.enabled || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const down = e.type === 'keydown'; if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); A.keys[e.code] = down; if (down && e.code === 'Space') A.jumpQ = true; if (down && e.code === 'KeyE' && !e.repeat) A.act(); if (down && e.code === 'KeyQ') A.yaw -= 0.3; if (down && e.code === 'KeyR') A.yaw += 0.3; };
-  let drag = null; const onDown = (e) => { drag = { x: e.clientX, yaw: A.yaw }; }; const onMove = (e) => { if (drag) A.yaw = drag.yaw + (e.clientX - drag.x) * 0.008; }; const onUp = () => { drag = null; };
+  const onKey = (e) => { if (!A.enabled || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const down = e.type === 'keydown'; if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); A.keys[e.code] = down; if (down && e.code === 'Space') A.jumpQ = true; if (down && e.code === 'KeyE' && !e.repeat) A.act(); if (down && e.code === 'KeyQ') A.yaw -= 0.3 * set().sens; if (down && e.code === 'KeyR') A.yaw += 0.3 * set().sens; };
+  let drag = null; const onDown = (e) => { drag = { x: e.clientX, yaw: A.yaw }; }; const onMove = (e) => { if (drag) { const c = set(); A.yaw = drag.yaw + (e.clientX - drag.x) * 0.008 * c.sens * (c.invert ? -1 : 1); } }; const onUp = () => { drag = null; };
   const onClick = (e) => { const tt = e.target.closest('[data-tact],[data-tjump]'); if (!tt || !A.enabled) return; e.stopImmediatePropagation(); if (tt.dataset.tact != null) A.act(); else A.jumpQ = true; };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey); cv.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); document.addEventListener('click', onClick, true);
   const pad = document.createElement('div'); pad.className = 'tpad'; pad.innerHTML = '<div class="joy"><span></span></div><div class="tbtns"><button type="button" data-tjump>' + S.jump + '</button><button type="button" data-tact>' + (o.actLabel || S.grabDrop) + '</button></div><p class="prompt3" id="prompt3" hidden></p><div class="lvlb" id="lvlb" hidden></div>';
@@ -353,7 +360,7 @@ function makeAvatar(E, cv, o) {
   joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(jid); e.stopPropagation(); });
   joy.addEventListener('pointermove', (e) => { if (e.pointerId !== jid) return; const b = joy.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } A.joy.x = x; A.joy.y = -y; knob.style.transform = `translate(${x * 26}px,${y * 26}px)`; });
   const jend = () => { jid = null; A.joy.x = 0; A.joy.y = 0; knob.style.transform = ''; }; joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
-  A.banner = (title, sub) => new Promise((res) => { const b = document.getElementById('lvlb'); if (!b) return res(); SFX.lvl(); b.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); live(title + (sub ? '. ' + sub : '')); setTimeout(() => { b.hidden = true; res(); }, RM() ? 600 : 2000); });
+  A.banner = (title, sub) => new Promise((res) => { AU.music.level(GM.L && GM.L.level ? GM.L.level : 0); const b = document.getElementById('lvlb'); if (!b) return res(); SFX.lvl(); b.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); live(title + (sub ? '. ' + sub : '')); setTimeout(() => { b.hidden = true; res(); }, RM() ? 600 : 2000); });
   A.dispose = () => { removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); document.removeEventListener('click', onClick, true); pad.remove(); };
   return A;
 }
@@ -397,18 +404,45 @@ function progStats() { const per = mastery(memGet(), G, K); return { per, dom: p
 function showPauseBtn(on) { const b = document.getElementById('gpause'); if (b) b.hidden = !on; }
 function setPause(on) {
   const E = GM.eng; if (!E) return; if (on && !GM.running) return;
-  E.paused = on; if (GM.A) GM.A.keys = {};
+  E.paused = on; if (GM.A) GM.A.keys = {}; AU.music.pause(on);
   const ov = document.getElementById('ov'); if (!ov) return;
-  if (on) { ov.innerHTML = `<div class="ovc"><span class="k2" style="margin:0">${S.pause}</span><h2>${esc(GAMES.find((x) => x[0] === GM.id)[1])}</h2><button type="button" class="btn pri" data-gresume>${ic('flash')}${S.resume}</button></div>`; ov.hidden = false; const b = ov.querySelector('[data-gresume]'); if (b) b.focus({ preventScroll: true }); }
+  if (on) { ov.innerHTML = `<div class="ovc"><span class="k2" style="margin:0">${S.pause}</span><h2>${esc(GAMES.find((x) => x[0] === GM.id)[1])}</h2><div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gresume>${ic('flash')}${S.resume}</button><button type="button" class="btn" data-gset>${ic('gear')}${S.settings}</button></div></div>`; ov.hidden = false; const b = ov.querySelector('[data-gresume]'); if (b) b.focus({ preventScroll: true }); }
   else if (GM.running) ov.hidden = true;
 }
-addEventListener('keydown', (e) => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && GM.running && GM.eng && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); setPause(!GM.eng.paused); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && GM.setOpen) { e.preventDefault(); closeSettings(); return; } if (GM.setOpen) return; if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && GM.running && GM.eng && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); setPause(!GM.eng.paused); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && GM.running) setPause(true); });
-const SFX = (() => {
-  let ac = null;
-  const beep = (f, d, type, v, f2) => { if (!store.get('sfx', true)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; const j = 0.96 + Math.random() * 0.08; o.type = type || 'sine'; o.frequency.setValueAtTime(f * j, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2 * j, t + d); g.gain.setValueAtTime(v || 0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} };
-  return { pick: () => beep(620, 0.08, 'triangle', 0.06), jump: () => beep(380, 0.12, 'square', 0.025, 720), ok: () => { vibrate(15); beep(660, 0.09, 'triangle'); setTimeout(() => beep(990, 0.14, 'triangle'), 80); }, no: () => { vibrate(70); beep(200, 0.28, 'sawtooth', 0.04, 110); }, lvl: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.13, 'triangle', 0.06), i * 90)), coin: () => beep(1180, 0.07, 'square', 0.025, 1560) };
-})();
+/* ================= Ajustes ================= */
+function settingsHTML() {
+  const s = set(); const pct = (v) => Math.round(v * 100);
+  const rg = (k, label, v, min, max) => `<label class="rg"><span>${label}</span><input type="range" min="${min}" max="${max}" step="5" value="${v}" data-set="${k}"></label>`;
+  const sw = (k, label) => `<label class="sw"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><span>${label}</span></label>`;
+  return `<div class="ovc sets" role="dialog" aria-modal="true" aria-labelledby="sets-h"><h2 id="sets-h">${S.settings}</h2><div class="srows">
+    ${sw('sound', S.setSound)}${rg('music', S.setMusic, pct(s.music), 0, 100)}${rg('sfx', S.setSfx, pct(s.sfx), 0, 100)}
+    ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('invert', S.setInvert)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
+    <label class="rg"><span>${S.setQuality}</span><select data-set="quality">${['auto', 'high', 'low'].map((q) => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${S.quality[q]}</option>`).join('')}</select></label>
+    </div>${GM.running ? `<p class="k2">${S.setNext}</p>` : ''}<button type="button" class="btn pri" data-gsetclose>${ic('tick')}${S.done}</button></div>`;
+}
+function openSettings() {
+  const ov = document.getElementById('ov'); if (!ov || GM.setOpen) return;
+  if (GM.running && GM.eng && !GM.eng.paused) setPause(true);
+  GM.setPrev = ov.innerHTML; GM.setPrevHidden = ov.hidden; GM.setQ = set().quality; GM.setOpen = true;
+  ov.innerHTML = settingsHTML(); ov.hidden = false; const f = ov.querySelector('[data-set]'); if (f) f.focus({ preventScroll: true });
+}
+function closeSettings() {
+  const ov = document.getElementById('ov'); if (!ov || !GM.setOpen) return; GM.setOpen = false;
+  if (!GM.running && set().quality !== GM.setQ && THREE) { mountGame(); return; }
+  ov.innerHTML = GM.setPrev || ''; ov.hidden = !!GM.setPrevHidden;
+  const b = ov.querySelector('[data-gresume],[data-gstart]'); if (b) b.focus({ preventScroll: true });
+}
+const onSet = (e) => {
+  const el = e.target.closest && e.target.closest('[data-set]'); if (!el) return; const k = el.dataset.set;
+  if (k === 'sound') { store.set('sfx', el.checked); renderLearning(); }
+  else { const all = store.get('settings', {}); all[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? (+el.value) / 100 : el.value; store.set('settings', all); }
+  AU.apply(); if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
+};
+document.addEventListener('input', onSet); document.addEventListener('change', onSet);
+const AU = makeAudio(set);
+const SFX = Object.assign({}, AU.sfx, { ok: () => { vibrate(15); AU.sfx.ok(); }, no: () => { vibrate(70); AU.sfx.no(); } });
 const CLOUD_HEX = (k) => '#' + HX[k].toString(16).padStart(6, '0');
 function lifeStr(n) { return '♥'.repeat(Math.max(0, n)) + '♡'.repeat(Math.max(0, 3 - n)); }
 function shortTitle(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
@@ -657,9 +691,11 @@ function gTerminal(cv) {
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.game) { e.stopImmediatePropagation(); if (d.game === GM.id && !GM.running) return; GM.id = d.game; store.set('game3d', d.game); document.querySelectorAll('.gcard').forEach((c) => { const on = c.dataset.game === d.game; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }); mountGame(); return; }
-  if (d.gsfx != null) { e.stopImmediatePropagation(); const v = !store.get('sfx', true); store.set('sfx', v); t.setAttribute('aria-pressed', String(v)); t.textContent = v ? S.sfxOn : S.sfxOff; if (v) SFX.ok(); return; }
+  if (d.gsfx != null) { e.stopImmediatePropagation(); const v = !store.get('sfx', true); store.set('sfx', v); t.setAttribute('aria-pressed', String(v)); t.textContent = v ? S.sfxOn : S.sfxOff; AU.apply(); if (v) SFX.ok(); return; }
+  if (d.gset != null) { e.stopImmediatePropagation(); openSettings(); return; }
+  if (d.gsetclose != null) { e.stopImmediatePropagation(); closeSettings(); return; }
   if (d.gpause != null || d.gresume != null) { e.stopImmediatePropagation(); setPause(d.gpause != null); return; }
-  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; GM.eng.start(); const s = document.getElementById('stage3'); if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
+  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); const s = document.getElementById('stage3'); if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
   if (d.gshare != null) { e.stopImmediatePropagation(); return copy(d.gshare, S.copied); }
 }, true);
 
@@ -714,7 +750,7 @@ document.addEventListener('click', (e) => {
 export function initPlay(data) {
   G = data.g; D = { caps: data.caps }; CAPS = Object.fromEntries(data.caps.map((c) => [c.id, c])); AB = data.base; NAMES = data.names; S = STR[data.lang] || STR.es; nameGames();
   document.querySelectorAll('.gcard').forEach((c) => { const on = c.dataset.game === GM.id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); const em = c.querySelector('em'); if (em) em.textContent = best(c.dataset.game) ? S.best + NF(best(c.dataset.game)) : S.unplayed; });
-  window.__play = GM; // gancho de lectura para las pruebas end-to-end
+  window.__play = GM; GM.AU = AU; // gancho de lectura para las pruebas end-to-end
   renderLearning(); renderDaily();
   const st = document.getElementById('stage3');
   if (st && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); mountGame(); } }, { rootMargin: '400px' }); io.observe(st); }
