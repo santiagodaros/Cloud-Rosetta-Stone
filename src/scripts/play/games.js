@@ -593,7 +593,7 @@ function gRouter(cv) {
     hud();
   };
   const miss = (g, text) => { learn(g, false); L.lives--; L.combo = 1; L.review.push(g); shake(E, 0.3, 350); L.msg = 'no|' + text; if (L.lives <= 0) end(); };
-  const nextLevel = async () => { A.enabled = false; if (L.level + 1 >= LV.length) return end(true); L.level++; L.ok = 0; L.lives = Math.min(3, L.lives + 1); [...L.packets].forEach(remove); setup(); await A.banner('Nivel ' + (L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
+  const nextLevel = async () => { A.enabled = false; if (L.level + 1 >= LV.length) return end(true); L.level++; L.ok = 0; L.lives = Math.min(3, L.lives + 1); [...L.packets].forEach(remove); setup(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
   const setup = () => { const lv = LV[L.level]; belts.forEach((b, i) => { b.on = i < lv.belts; b.m.visible = b.on; }); L.spawnIn = 1; L.shuffleIn = 14; PX.forEach((x, i) => { portals[i].pos.x = x; }); };
   const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; endScreen(L.score, (won ? S.rWon : S.reached(L.level + 1)) + S.livesLine(lifeStr(L.lives)), S.rShare(L.score, L.level + 1), L.review.slice(0, 8), won ? 3 : L.level); };
   A.onTick = (dt, t) => {
@@ -613,7 +613,7 @@ function gRouter(cv) {
     A.carry ? K.map((k) => ({ label: S.rSend(C[k]), run: () => { const p = portals.find((x) => x.k === k); deliver(A.carry, p); } })) : L.packets.filter((p) => !p.userData.carried).slice(0, 3).map((p) => ({ label: S.rQuickGrab(esc(shortTitle(p.userData.g.t, 60))), run: () => { A.pick(p); hud(); } })));
   const origPick = A.pick; A.pick = (o) => { origPick(o); L.msg = ''; hud(); };
   GM.cleanup = () => A.dispose(); GM.A = A; GM.L = L;
-  E.start = async () => { Object.assign(L, { level: 0, ok: 0, lives: 3, score: 0, combo: 1, review: [], msg: '', used: new Set() }); [...L.packets].forEach(remove); setup(); GM.running = true; A.spawn(); await A.banner('Nivel 1', LV[0].name); if (GM.running) { A.enabled = true; hud(); } };
+  E.start = async () => { Object.assign(L, { level: 0, ok: 0, lives: 3, score: 0, combo: 1, review: [], msg: '', used: new Set() }); [...L.packets].forEach(remove); setup(); GM.running = true; A.spawn(); await A.banner(S.level(1), LV[0].name); if (GM.running) { A.enabled = true; hud(); } };
   return E;
 }
 
@@ -668,7 +668,7 @@ function gIsland(cv) {
     bridgeCol.off = false; if (flagModel) { const f = flagModel.clone(true); fitTo(f, 1.8, 'y'); f.position.set(RX + 2.6, 0, -2.4); sitOn(f, TOP); sc.add(f); L.objs.push(f); }
     burst(E, new THREE.Vector3(RX, 2, 0), 0xffe08a, 90); L.score += 400; L.msg = 'ok|' + S.mDone; hud(); await wait(1400);
     if (!GM.running) return; if (L.level + 1 >= LV.length) { GM.running = false; endScreen(L.score, S.mEnd(L.coins, L.mistakes), S.mShare(L.score), L.review.slice(0, 8), L.mistakes <= 1 ? 3 : L.mistakes <= 4 ? 2 : 1); return; }
-    L.level++; setup(); await A.banner('Nivel ' + (L.level + 1), LV[L.level].name + ' · ' + C[L.from] + ' → ' + C[L.to]); if (GM.running) { A.enabled = true; L.msg = ''; hud(); }
+    L.level++; setup(); await A.banner(S.level(L.level + 1), LV[L.level].name + ' · ' + C[L.from] + ' → ' + C[L.to]); if (GM.running) { A.enabled = true; L.msg = ''; hud(); }
   };
   A.onFall = () => { L.msg = 'no|' + S.mWater; hud(); };
   A.onTick = (dt, t) => {
@@ -681,7 +681,7 @@ function gIsland(cv) {
     A.carry ? A.zones.filter((z) => z.active()).map((z) => ({ label: esc(z.label()), run: () => z.accepts(A.carry) })) : A.picks.filter((p) => !p.userData.done).map((p) => ({ label: S.grab + esc(p.userData.name), run: () => { A.pick(p); hud(); } })));
   const op = A.pick; A.pick = (o) => { op(o); L.msg = ''; hud(); };
   GM.cleanup = () => A.dispose(); GM.A = A; GM.L = L;
-  E.start = async () => { Object.assign(L, { level: 0, score: 0, coins: 0, mistakes: 0, review: [], msg: '' }); setup(); GM.running = true; await A.banner('Nivel 1', LV[0].name + ' · ' + C[L.from] + ' → ' + C[L.to]); if (GM.running) { A.enabled = true; hud(); } };
+  E.start = async () => { Object.assign(L, { level: 0, score: 0, coins: 0, mistakes: 0, review: [], msg: '' }); setup(); GM.running = true; await A.banner(S.level(1), LV[0].name + ' · ' + C[L.from] + ' → ' + C[L.to]); if (GM.running) { A.enabled = true; hud(); } };
   return E;
 }
 
@@ -709,7 +709,7 @@ function gOncall(cv) {
   const close = (inc, ok, why) => { learn(inc.g, ok); L.inc = L.inc.filter((x) => x !== inc); A.picks = A.picks.filter((x) => x !== inc.tk); sc.remove(inc.tk); inc.r.panel.material.opacity = 0; L.done++; if (ok) { L.res++; L.score += Math.round(300 + inc.left * 25); burst(E, new THREE.Vector3(inc.r.front.x, 2, inc.r.front.z), 0x2fae74, 40); L.msg = 'ok|' + S.gResolved(inc.id, C[inc.g.p]); } else { L.lives--; L.review.push(inc.g); shake(E, 0.3, 500); for (let i = 0; i < 12; i++) L.smoke.push(Object.assign(new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, opacity: 0.5, depthWrite: false })), { userData: { life: 2 + Math.random() } })); L.smoke.slice(-12).forEach((s) => { s.position.set(inc.r.front.x - inc.r.side * 0.4, 2.4, inc.r.front.z + (Math.random() - 0.5)); s.scale.set(0.7, 0.7, 1); sc.add(s); }); L.msg = 'no|' + S.gWasTeam(why, C[inc.g.p]); if (L.lives <= 0) return end(); } if (L.done >= LV[L.level].n) return nextLevel(); hud(); };
   const smokeTex = ctex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(200,200,210,.6)'); g.addColorStop(1, 'rgba(200,200,210,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
   const handoff = (tk, d) => { A.carry = null; tk.userData.carried = false; const inc = tk.userData.inc; const ok = inc.g.p === d.k; if (ok) { const s0 = d.glow.intensity; d.glow.intensity = 3; setTimeout(() => { d.glow.intensity = s0; }, 400); } close(inc, ok, S.gEscalated); };
-  const nextLevel = async () => { A.enabled = false; [...L.inc].forEach((i) => { sc.remove(i.tk); i.r.panel.material.opacity = 0; }); L.inc = []; A.picks = []; if (L.level + 1 >= LV.length) return end(true); L.level++; L.done = 0; L.lives = Math.min(3, L.lives + 1); setupLevel(); A.spawn(); await A.banner('Nivel ' + (L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
+  const nextLevel = async () => { A.enabled = false; [...L.inc].forEach((i) => { sc.remove(i.tk); i.r.panel.material.opacity = 0; }); L.inc = []; A.picks = []; if (L.level + 1 >= LV.length) return end(true); L.level++; L.done = 0; L.lives = Math.min(3, L.lives + 1); setupLevel(); A.spawn(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
   const setupLevel = () => { const dark = LV[L.level].dark; amb.intensity = dark ? 0.08 : 0.7; ceil.forEach((c) => { if (c.isLight) c.intensity = dark ? 0.02 : 0.4; else c.visible = !dark; }); A.flash.intensity = dark ? 3.2 : 0; };
   const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; endScreen(L.score, (won ? S.gWon : S.reached(L.level + 1)) + S.gEnd(L.res), S.gShare(L.score, L.res), L.review.slice(0, 8), won ? 3 : L.level); };
   let blink = 0;
@@ -727,7 +727,7 @@ function gOncall(cv) {
     A.carry ? K.map((k) => ({ label: S.gHandoff(C[k]), run: () => handoff(A.carry, desks.find((d) => d.k === k)) })) : L.inc.map((i) => ({ label: S.gTake(i.id, esc(shortTitle(i.g.t, 50))), run: () => { A.pick(i.tk); hud(); } })));
   const op = A.pick; A.pick = (o) => { op(o); L.msg = ''; hud(); };
   GM.cleanup = () => A.dispose(); GM.A = A; GM.L = L;
-  E.start = async () => { [...L.inc].forEach((i) => sc.remove(i.tk)); Object.assign(L, { level: 0, res: 0, done: 0, lives: 3, score: 0, inc: [], used: new Set(), review: [], msg: '', raiseIn: 1 }); A.picks = []; setupLevel(); GM.running = true; A.spawn(); await A.banner('Nivel 1', LV[0].name); if (GM.running) { A.enabled = true; hud(); } };
+  E.start = async () => { [...L.inc].forEach((i) => sc.remove(i.tk)); Object.assign(L, { level: 0, res: 0, done: 0, lives: 3, score: 0, inc: [], used: new Set(), review: [], msg: '', raiseIn: 1 }); A.picks = []; setupLevel(); GM.running = true; A.spawn(); await A.banner(S.level(1), LV[0].name); if (GM.running) { A.enabled = true; hud(); } };
   return E;
 }
 
@@ -773,7 +773,7 @@ function gTerminal(cv) {
     else { L.streak = 0; L.lives--; tok.position.copy(tok.userData.home); shake(E, 0.15, 300); glow.color.set(0xff4060); setTimeout(() => glow.color.set(0x55ff9a), 500); const right = L.q.kind === 'cloud' ? C[L.q.answer] : L.q.answer; screen([{ t: S.tErr(right), c: '#ff5a6a' }, { t: L.q.text }]); L.msg = 'no|' + S.tWrong(right); L.review.push(L.q.kind === 'cloud' ? L.q.g : (capGotchas(L.q.c.id, L.q.b)[0] || null)); if (L.lives <= 0) return end(); setTimeout(() => { if (GM.running) ask(); }, RM() ? 0 : 1200); }
     hud();
   };
-  const nextLevel = async () => { A.enabled = false; if (L.level + 1 >= LV.length) return end(true); L.level++; L.n = 0; L.lives = Math.min(3, L.lives + 1); A.spawn(); await A.banner('Nivel ' + (L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; ask(); } };
+  const nextLevel = async () => { A.enabled = false; if (L.level + 1 >= LV.length) return end(true); L.level++; L.n = 0; L.lives = Math.min(3, L.lives + 1); A.spawn(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; ask(); } };
   const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; screen([{ t: '$ shutdown -h now', c: '#8a8a8a' }]); endScreen(L.score, (won ? S.tWon : S.reached(L.level + 1)) + S.tEnd(L.streak), S.tShare(L.score, L.level + 1), L.review.filter(Boolean).slice(0, 8), won ? 3 : L.level); };
   A.onTick = (dt, t) => {
     slot.rotation.z += dt; L.tokens.forEach((tok, i) => { tok.userData.cube.rotation.y += dt * 1.5; if (tok.userData.carried) return; const lv = LV[L.level]; if (lv && lv.orbit && !lv.risers) { tok.userData.ang += dt * 0.35; tok.position.x = Math.cos(tok.userData.ang) * 3.6; tok.position.z = Math.sin(tok.userData.ang) * 2.6 + 0.4; } tok.position.y = tok.userData.home.y + Math.sin(t * 2 + i) * 0.12; });
@@ -785,7 +785,7 @@ function gTerminal(cv) {
   const op = A.pick; A.pick = (o) => { op(o); L.msg = ''; hud(); };
   GM.cleanup = () => A.dispose(); GM.A = A; GM.L = L;
   screen([{ t: 'NUBE-A-NUBE BIOS v1.0', c: '#7dffb4' }, { t: S.tBoot(G.length), c: '#2f9e64' }, { t: S.tReady }]);
-  E.start = async () => { Object.assign(L, { level: 0, n: 0, lives: 3, score: 0, streak: 0, review: [], msg: '', used: new Set() }); GM.running = true; A.spawn(); await A.banner('Nivel 1', LV[0].name); if (GM.running) { A.enabled = true; ask(); } };
+  E.start = async () => { Object.assign(L, { level: 0, n: 0, lives: 3, score: 0, streak: 0, review: [], msg: '', used: new Set() }); GM.running = true; A.spawn(); await A.banner(S.level(1), LV[0].name); if (GM.running) { A.enabled = true; ask(); } };
   return E;
 }
 
