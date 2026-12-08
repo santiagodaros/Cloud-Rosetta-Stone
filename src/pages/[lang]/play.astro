@@ -7,6 +7,7 @@ import { maskProviderTerms } from '../../lib/mask.ts';
 import { capabilitiesHref, patternHref } from '../../lib/paths.ts';
 import { PROVIDERS } from '../../lib/schema.ts';
 import { allGotchas, site } from '../../lib/site.ts';
+import { STR } from '../../scripts/play/strings.js';
 import '../../styles/play.css';
 
 export function getStaticPaths() {
@@ -44,34 +45,29 @@ const caps = site.capabilities.map((c) => ({
   ),
 }));
 const names = Object.fromEntries(PROVIDERS.map((p) => [p, [...new Set([PROVIDER_META[p].short, PROVIDER_META[p].name])]]));
-const data = { g, caps, names, base: import.meta.env.BASE_URL.replace(/\/?$/, '/') };
-const games = [
-  ['enrutador', 'Enrutador', 'Agarrá los paquetes de la cinta y llevalos al portal de su nube.'],
-  ['migracion', 'Migración', 'Cargá cada servicio por las plataformas hasta su equivalente.'],
-  ['guardia', 'Guardia 3 AM', 'Tomá el ticket del rack que titila y derivalo al equipo correcto.'],
-  ['terminal', 'Terminal', 'Buscá la respuesta correcta y metela en la consola.'],
-];
+const data = { g, caps, names, lang, base: import.meta.env.BASE_URL.replace(/\/?$/, '/') };
+const P = STR[lang] ?? STR.es;
+const games = (['enrutador', 'migracion', 'guardia', 'terminal'] as const).map((id) => [id, ...P.games[id]]);
 ---
 
 <Base lang={lang} title={`${s.playTitle} — ${BRAND.name}`} description={s.playIntro} altPath="play/">
   <h1 class="lc-h1">{s.playTitle}</h1>
   <p class="lc-lead">{s.playIntro}</p>
-  {s.playLangNote && <p class="mb-4 text-sm text-muted">{s.playLangNote}</p>}
 
   <div class="play" id="play">
     <div class="sr-only" id="play-live" aria-live="polite"></div>
     <div class="grid gap-3 md:grid-cols-2">
-      <section class="card prog" id="play-progress" aria-label="Progreso"></section>
-      <section class="card daily" id="play-daily" aria-label="Repaso del día"></section>
+      <section class="card prog" id="play-progress" aria-label={P.progTitle}></section>
+      <section class="card daily" id="play-daily" aria-label={P.dailyTitle}></section>
     </div>
-    <div class="ghub" role="group" aria-label="Juegos">
+    <div class="ghub" role="group" aria-label={P.aGames}>
       {
         games.map(([id, name, desc], i) => (
           <button type="button" class="gcard" data-game={id} aria-pressed="false">
             <span class="font-mono text-sm text-muted">{i + 1}</span>
             <span>
               <b>{name}</b>
-              <small>{desc} 3 niveles.</small>
+              <small>{desc} {P.levels3}</small>
             </span>
             <em />
           </button>
@@ -81,9 +77,9 @@ const games = [
     <div class="card arena">
       <div class="stage3" id="stage3">
         <canvas id="c3" aria-hidden="true"></canvas>
-        <button type="button" class="pbtn" id="gpause" data-gpause aria-label="Pausar (Esc)" title="Pausar (Esc)" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg></button>
+        <button type="button" class="pbtn" id="gpause" data-gpause aria-label={P.pauseBtn} title={P.pauseBtn} hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg></button>
         <div class="ov" id="ov"></div>
-        <div class="nogl" id="nogl" hidden>Tu navegador no pudo iniciar el 3D. Probá con otro navegador o activá la aceleración por hardware.</div>
+        <div class="nogl" id="nogl" hidden>{P.noGl}</div>
       </div>
       <div class="hud2" id="hud2"></div>
     </div>
