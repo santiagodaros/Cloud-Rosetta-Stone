@@ -200,7 +200,6 @@ async function mountGame() {
   const ov = document.getElementById('ov'); ov.hidden = false;
   document.getElementById('hud2').innerHTML = '';
   const tk = (GM.tk = (GM.tk || 0) + 1);
-  if (!GM.warm) { GM.warm = true; fetch(aURL('models/kenney-platformer/character.glb')).catch(() => {}); } // el modelo baja en paralelo con el motor
   if (!THREE) {
     ov.innerHTML = `<div class="ovc"><span class="k2" style="margin:0">${S.loading}</span></div>`;
     try { await loadThree(); } catch (e) { document.getElementById('nogl').hidden = false; ov.hidden = true; return; }
@@ -281,8 +280,8 @@ function makeNubi(E) {
 }
 
 /**
- * Personaje propio, armado con primitivas: se ve mientras carga el modelo glTF y queda como
- * personaje si la carga falla. Mide ~1.2 de alto y mira hacia +z, igual que el modelo.
+ * Personaje de los cuatro juegos, armado con primitivas (no descarga nada). Mide ~1.2 de alto
+ * y mira hacia +z. Toma el color de la nube de origen.
  * Camina con brazos y piernas en contrafase, encoge las piernas en el aire y respira en reposo.
  */
 function makeHero() {
@@ -323,10 +322,7 @@ function makeAvatar(E, cv, o) {
   const { sc, cam } = E;
   const A = { pos: o.start.clone(), vel: new THREE.Vector3(), ground: null, yaw: o.yaw, carry: null, cols: [], picks: [], zones: [], keys: {}, joy: { x: 0, y: 0 }, jumpQ: false, enabled: false, lastPrompt: null, onFall: null, onTick: null };
   const player = new THREE.Group(); sc.add(player); A.player = player;
-  const hero = makeHero(); const fb = hero.g; player.add(fb);
-  let mixer = null, acts = {}, cur = null;
-  const play = (n) => { if (!acts[n] || cur === acts[n]) return; const a = acts[n]; a.reset().fadeIn(0.15).play(); if (cur) cur.fadeOut(0.15); cur = a; };
-  aGLTF('character', 'kenney-platformer').then((g) => { if (!g || E.dead) return; const m = g.scene; fitTo(m, 1.2, 'y'); sitOn(m, 0); player.remove(fb); player.add(m); mixer = new THREE.AnimationMixer(m); g.animations.forEach((a) => { acts[a.name] = mixer.clipAction(a); }); play('idle'); });
+  const hero = makeHero(); player.add(hero.g);
   const bea = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 4), new THREE.MeshBasicMaterial({ color: 0xffd34d })); bea.rotation.x = Math.PI; bea.visible = false; sc.add(bea);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })); disc.rotation.x = -Math.PI / 2; sc.add(disc);
   const nubi = makeNubi(E); A.react = nubi.react;
@@ -350,7 +346,6 @@ function makeAvatar(E, cv, o) {
   };
   const camBase = new THREE.Vector3(); const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), camPos = new THREE.Vector3();
   A.update = (dt, t, rdt) => {
-    if (mixer) mixer.update(dt);
     A.cols.forEach((c) => { if (c.move) c.move(t, c); });
     if (A.enabled) {
       const kx = (A.keys.KeyD || A.keys.ArrowRight ? 1 : 0) - (A.keys.KeyA || A.keys.ArrowLeft ? 1 : 0) + A.joy.x;
@@ -368,9 +363,10 @@ function makeAvatar(E, cv, o) {
       else if (A.ground) { const c = A.ground; if (c.off || !inside(c, A.pos.x, A.pos.z)) A.ground = null; else { A.pos.y = c.top; A.vel.y = 0; } }
       if (A.ground && A.ground.dx) { A.pos.x += A.ground.dx; } if (A.ground && A.ground.dz) { A.pos.z += A.ground.dz; }
       if (A.pos.y < o.fallY) { if (A.carry) { const c = A.carry; A.carry = null; c.userData.carried = false; c.scale.setScalar(1); if (c.userData.home) c.position.copy(c.userData.home); } A.spawn(); A.onFall && A.onFall(); }
-      if (acts.walk) play(!A.ground ? 'jump' : mag > 0.05 ? 'walk' : 'idle'); else hero.update(dt, t, mag, !A.ground);
+      A.mag = mag;
       const txt = prompt(); if (txt !== A.lastPrompt) { A.lastPrompt = txt; const el = document.getElementById('prompt3'); if (el) { el.textContent = txt; el.hidden = !txt; } }
     }
+    hero.update(dt, t, A.enabled ? A.mag || 0 : 0, A.enabled && !A.ground);
     player.position.copy(A.pos);
     disc.position.set(A.pos.x, (A.ground ? A.ground.top : A.pos.y) + 0.02, A.pos.z);
     if (A.carry) A.carry.position.set(A.pos.x, A.pos.y + 1.6 + Math.sin(t * 6) * 0.03, A.pos.z);

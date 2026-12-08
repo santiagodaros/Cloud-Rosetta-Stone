@@ -73,12 +73,6 @@
       "license": "MIT",
       "use": "Árboles altos (Migración)"
     },
-    "character": {
-      "file": "models/kenney-platformer/character.glb",
-      "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer",
-      "license": "MIT",
-      "use": "Personaje jugable con animaciones idle, walk y jump (Migración)"
-    },
     "coin": {
       "file": "models/kenney-platformer/coin.glb",
       "source": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer",
