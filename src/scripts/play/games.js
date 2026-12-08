@@ -200,6 +200,7 @@ async function mountGame() {
   const ov = document.getElementById('ov'); ov.hidden = false;
   document.getElementById('hud2').innerHTML = '';
   const tk = (GM.tk = (GM.tk || 0) + 1);
+  if (!GM.warm) { GM.warm = true; fetch(aURL('models/kenney-platformer/character.glb')).catch(() => {}); } // el modelo baja en paralelo con el motor
   if (!THREE) {
     ov.innerHTML = `<div class="ovc"><span class="k2" style="margin:0">${S.loading}</span></div>`;
     try { await loadThree(); } catch (e) { document.getElementById('nogl').hidden = false; ov.hidden = true; return; }
@@ -279,13 +280,50 @@ function makeNubi(E) {
   return N;
 }
 
+/**
+ * Personaje propio, armado con primitivas: se ve mientras carga el modelo glTF y queda como
+ * personaje si la carga falla. Mide ~1.2 de alto y mira hacia +z, igual que el modelo.
+ * Camina con brazos y piernas en contrafase, encoge las piernas en el aire y respira en reposo.
+ */
+function makeHero() {
+  const o = origin(); const main = o ? HX[o] : 0x4b3fd6;
+  const M = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.6 : r, flatShading: true });
+  const suit = M(main), dark = M(0x23262f, 0.8), skin = M(0xffd3ad, 0.7), white = M(0xf4f6fb, 0.4), eye = new THREE.MeshBasicMaterial({ color: 0x15161c });
+  const g = new THREE.Group(); const root = new THREE.Group(); g.add(root);
+  const mesh = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; (parent || root).add(m); return m; };
+  const limb = (x, y, w, h, mat, foot) => { const pv = new THREE.Group(); pv.position.set(x, y, 0); root.add(pv); mesh(new THREE.BoxGeometry(w, h, w * 1.05), mat, 0, -h / 2, 0, pv); if (foot) mesh(new THREE.BoxGeometry(w * 1.1, 0.08, w * 1.6), dark, 0, -h + 0.02, 0.04, pv); return pv; };
+  const legs = [limb(-0.11, 0.38, 0.14, 0.32, dark, true), limb(0.11, 0.38, 0.14, 0.32, dark, true)];
+  const torso = mesh(new THREE.BoxGeometry(0.46, 0.4, 0.3), suit, 0, 0.58, 0); torso.geometry.translate(0, 0, 0);
+  mesh(new THREE.BoxGeometry(0.2, 0.14, 0.02), white, 0, 0.6, 0.16); // credencial
+  const arms = [limb(-0.29, 0.75, 0.12, 0.34, suit), limb(0.29, 0.75, 0.12, 0.34, suit)];
+  arms.forEach((a) => mesh(new THREE.SphereGeometry(0.07, 8, 6), skin, 0, -0.36, 0, a));
+  const head = new THREE.Group(); head.position.y = 0.98; root.add(head);
+  mesh(new THREE.SphereGeometry(0.25, 14, 10), skin, 0, 0, 0, head);
+  [-0.09, 0.09].forEach((x) => { const e = mesh(new THREE.SphereGeometry(0.035, 8, 6), eye, x, -0.02, 0.235, head); e.scale.set(1, 1.4, 0.6); });
+  const cap = mesh(new THREE.SphereGeometry(0.262, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), suit, 0, 0.08, 0, head); cap.scale.y = 0.85;
+  mesh(new THREE.BoxGeometry(0.34, 0.03, 0.16), suit, 0, 0.12, 0.24, head); // visera
+  const set = mesh(new THREE.TorusGeometry(0.27, 0.018, 6, 20, Math.PI), dark, 0, 0.02, 0, head); set.rotation.z = 0; // vincha del headset
+  mesh(new THREE.BoxGeometry(0.05, 0.1, 0.1), dark, -0.27, 0, 0, head); mesh(new THREE.BoxGeometry(0.05, 0.1, 0.1), dark, 0.27, 0, 0, head);
+  let ph = 0;
+  const update = (dt, t, speed, air) => {
+    ph += dt * (6 + speed * 8); const sw = air ? 0 : Math.sin(ph) * 0.75 * Math.min(1, speed);
+    legs[0].rotation.x = air ? -0.6 : sw; legs[1].rotation.x = air ? 0.35 : -sw;
+    arms[0].rotation.x = air ? -2.4 : -sw * 0.9; arms[1].rotation.x = air ? -2.4 : sw * 0.9;
+    arms[0].rotation.z = air ? -0.25 : 0; arms[1].rotation.z = air ? 0.25 : 0;
+    root.position.y = air ? 0 : Math.abs(Math.sin(ph)) * 0.05 * Math.min(1, speed) + (speed < 0.05 ? Math.sin(t * 2.2) * 0.012 : 0);
+    head.rotation.z = speed < 0.05 ? Math.sin(t * 1.3) * 0.04 : 0;
+  };
+  update(0, 0, 0, false);
+  return { g, update };
+}
+
 /* ================= Motor común: personaje en tercera persona ================= */
 function makeAvatar(E, cv, o) {
   o = Object.assign({ start: new THREE.Vector3(0, 0, 0), speed: 4.6, jump: 8.2, camDist: 6.2, camH: 3.3, fallY: -3, yaw: -Math.PI / 2 }, o);
   const { sc, cam } = E;
   const A = { pos: o.start.clone(), vel: new THREE.Vector3(), ground: null, yaw: o.yaw, carry: null, cols: [], picks: [], zones: [], keys: {}, joy: { x: 0, y: 0 }, jumpQ: false, enabled: false, lastPrompt: null, onFall: null, onTick: null };
   const player = new THREE.Group(); sc.add(player); A.player = player;
-  const fb = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xffffff })); fb.position.y = 0.6; fb.castShadow = true; player.add(fb);
+  const hero = makeHero(); const fb = hero.g; player.add(fb);
   let mixer = null, acts = {}, cur = null;
   const play = (n) => { if (!acts[n] || cur === acts[n]) return; const a = acts[n]; a.reset().fadeIn(0.15).play(); if (cur) cur.fadeOut(0.15); cur = a; };
   aGLTF('character', 'kenney-platformer').then((g) => { if (!g || E.dead) return; const m = g.scene; fitTo(m, 1.2, 'y'); sitOn(m, 0); player.remove(fb); player.add(m); mixer = new THREE.AnimationMixer(m); g.animations.forEach((a) => { acts[a.name] = mixer.clipAction(a); }); play('idle'); });
@@ -330,7 +368,7 @@ function makeAvatar(E, cv, o) {
       else if (A.ground) { const c = A.ground; if (c.off || !inside(c, A.pos.x, A.pos.z)) A.ground = null; else { A.pos.y = c.top; A.vel.y = 0; } }
       if (A.ground && A.ground.dx) { A.pos.x += A.ground.dx; } if (A.ground && A.ground.dz) { A.pos.z += A.ground.dz; }
       if (A.pos.y < o.fallY) { if (A.carry) { const c = A.carry; A.carry = null; c.userData.carried = false; c.scale.setScalar(1); if (c.userData.home) c.position.copy(c.userData.home); } A.spawn(); A.onFall && A.onFall(); }
-      if (acts.walk) play(!A.ground ? 'jump' : mag > 0.05 ? 'walk' : 'idle');
+      if (acts.walk) play(!A.ground ? 'jump' : mag > 0.05 ? 'walk' : 'idle'); else hero.update(dt, t, mag, !A.ground);
       const txt = prompt(); if (txt !== A.lastPrompt) { A.lastPrompt = txt; const el = document.getElementById('prompt3'); if (el) { el.textContent = txt; el.hidden = !txt; } }
     }
     player.position.copy(A.pos);
