@@ -45,8 +45,9 @@ const store = {
   set(k, v) { try { localStorage.setItem('nube-a-nube:' + k, JSON.stringify(v)); } catch (e) {} },
 };
 /* Ajustes del jugador. `sound` es el interruptor general de siempre (clave 'sfx'). */
-const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto' };
-const set = () => Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) });
+const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null };
+const set = () => { const s = Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) }); if (s.autocam == null) s.autocam = matchMedia('(pointer: coarse)').matches; return s; };
+/* autocam: por defecto, prendida en pantallas táctiles (donde girar la cámara arrastrando es incómodo). */
 /** Sacudón, hitstop, FOV y puntos flotantes: se apagan con reduced motion o desde Ajustes. */
 const fxOn = () => !RM() && set().fx;
 const ICONS = {
@@ -114,6 +115,11 @@ const GM = { id: store.get('game3d', 'enrutador'), eng: null, st: null, running:
 const HX = { aws: 0xd27a26, azure: 0x3b8fe8, gcp: 0x2fae74 };
 const CSS_HX = (k) => '#' + HX[k].toString(16).padStart(6, '0');
 const best = (id) => (store.get('best', {})[id] || 0);
+/** Estrellas (0 a 3) por juego: la mejor marca queda guardada y se muestra en la tarjeta. */
+const bestStars = (id) => (store.get('stars', {})[id] || 0);
+const setStars = (id, n) => { const b = store.get('stars', {}); if (n > (b[id] || 0)) { b[id] = n; store.set('stars', b); } };
+const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const cardMeta = (id) => (best(id) ? S.best + NF(best(id)) + ' · ' + starStr(bestStars(id)) : S.unplayed);
 const setBest = (id, v) => { const b = store.get('best', {}); if (v > (b[id] || 0)) { b[id] = v; store.set('best', b); return true; } return false; };
 const easeO = (t) => 1 - Math.pow(1 - t, 3);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -175,14 +181,26 @@ function textSprite(text, o) {
 }
 function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 function plainLabel(text, color, w = 256, h = 96, size = 46) { return ctex(w, h, (x) => { x.fillStyle = color; roundRect(x, 0, 0, w, h, 14); x.fill(); x.fillStyle = '#fff'; x.font = `700 ${size}px Geist, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + 2); }); }
+let DOT = null;
+/** Textura de partícula suave (círculo con halo), compartida por todas las explosiones. */
+const dotTex = () => DOT || (DOT = ctex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
 function burst(E, pos, color, n = 40) {
   if (RM()) return;
   const g = new THREE.BufferGeometry(); const p = new Float32Array(n * 3); const v = [];
-  for (let i = 0; i < n; i++) { p.set([pos.x, pos.y, pos.z], i * 3); v.push(new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6)); }
+  for (let i = 0; i < n; i++) { p.set([pos.x, pos.y, pos.z], i * 3); const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 3.5; v.push(new THREE.Vector3(Math.cos(a) * r, 2 + Math.random() * 4, Math.sin(a) * r)); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const m = new THREE.PointsMaterial({ color, size: 0.14, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
+  const m = new THREE.PointsMaterial({ color, map: dotTex(), size: 0.32, sizeAttenuation: true, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
   const pts = new THREE.Points(g, m); E.sc.add(pts); let life = 0;
-  const f = (dt) => { life += dt; const a = g.attributes.position.array; for (let i = 0; i < n; i++) { v[i].y -= 9 * dt; a[i * 3] += v[i].x * dt; a[i * 3 + 1] += v[i].y * dt; a[i * 3 + 2] += v[i].z * dt; } g.attributes.position.needsUpdate = true; m.opacity = Math.max(0, 1 - life / 1.1); if (life > 1.1) { E.sc.remove(pts); g.dispose(); m.dispose(); E.fns.splice(E.fns.indexOf(f), 1); } };
+  const f = (dt) => { life += dt; const a = g.attributes.position.array; for (let i = 0; i < n; i++) { v[i].y -= 9 * dt; v[i].x *= 1 - dt * 1.5; v[i].z *= 1 - dt * 1.5; a[i * 3] += v[i].x * dt; a[i * 3 + 1] += v[i].y * dt; a[i * 3 + 2] += v[i].z * dt; } g.attributes.position.needsUpdate = true; m.opacity = Math.max(0, 1 - life / 1.1); m.size = 0.32 * (1 - life * 0.5); if (life > 1.1) { E.sc.remove(pts); g.dispose(); m.dispose(); E.fns.splice(E.fns.indexOf(f), 1); } };
+  E.fns.push(f);
+  if (n >= 30) ring(E, pos, color);
+}
+/** Onda expansiva plana: marca el lugar del acierto sin tapar la escena. */
+function ring(E, pos, color) {
+  if (!fxOn()) return;
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const r = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), m); r.rotation.x = -Math.PI / 2; r.position.set(pos.x, Math.max(0.05, pos.y - 1.1), pos.z); E.sc.add(r); let life = 0;
+  const f = (dt, t, rdt) => { life += rdt || dt; const k = life / 0.55; r.scale.setScalar(0.3 + k * 2.4); m.opacity = Math.max(0, 0.9 * (1 - k)); if (k >= 1) { E.sc.remove(r); r.geometry.dispose(); m.dispose(); E.fns.splice(E.fns.indexOf(f), 1); } };
   E.fns.push(f);
 }
 /** Sacudón por trauma: se suma por evento y decae solo; el avatar lo aplica después de seguir al personaje. */
@@ -195,7 +213,7 @@ function startScreen() {
 async function mountGame() {
   if (GM.eng) { GM.eng.dispose(); GM.eng = null; }
   if (GM.cleanup) { GM.cleanup(); GM.cleanup = null; }
-  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false;
+  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false; endTutorial(false);
   const cv = document.getElementById('c3'); if (!cv) return;
   const ov = document.getElementById('ov'); ov.hidden = false;
   document.getElementById('hud2').innerHTML = '';
@@ -208,18 +226,18 @@ async function mountGame() {
   ov.innerHTML = startScreen();
   try { GM.eng = ({ enrutador: gRouter, migracion: gIsland, guardia: gOncall, terminal: gTerminal })[GM.id](cv); } catch (e) { console.error(e); document.getElementById('nogl').hidden = false; }
 }
-function endScreen(score, lines, share, review) {
-  GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]); AU.music.stop(); AU.sfx.win();
-  const rec = setBest(GM.id, score);
+function endScreen(score, lines, share, review, stars) {
+  GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]); AU.music.stop(); AU.sfx.win(); endTutorial(false);
+  const rec = setBest(GM.id, score); stars = Math.max(0, Math.min(3, stars | 0)); setStars(GM.id, stars);
   const ov = document.getElementById('ov'); if (!ov) return;
   const learned = GM.sessNew ? `<p class="lrn">${S.learned(GM.sessNew, progStats().dom)}</p>` : '';
-  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="big">${NF(score)}</div><p>${lines}</p>${learned}
+  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div><p>${lines}</p>${learned}
     <div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('refresh')}${S.again}</button><button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
   ov.hidden = false;
   const h = document.getElementById('hud2');
   if (h) h.innerHTML = review && review.length ? `<div class="review"><p class="k2">${S.toReview}</p>${review.map((g) => `<details class="g"><summary><span class="t">${pm(g.p)} ${esc(g.t)}</span><span class="pill">${C[g.p]}</span></summary><div class="bd"><p>${esc(g.b)}</p>${g.href ? `<p><a href="${esc(g.href)}">${S.seeArch}</a></p>` : ''}<span class="src">${g.src.slice(0, 1).map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, ''))}</a>`).join('')}</span></div></details>`).join('')}</div>` : '';
   renderLearning();
-  document.querySelectorAll('.gcard em').forEach((em, i) => { const id = GAMES[i][0]; em.textContent = best(id) ? S.best + NF(best(id)) : S.unplayed; });
+  document.querySelectorAll('.gcard em').forEach((em, i) => { const id = GAMES[i][0]; em.textContent = cardMeta(id); });
   const b = ov.querySelector('[data-gstart]'); if (b) b.focus({ preventScroll: true });
 }
 
@@ -262,7 +280,12 @@ function makeNubi(E) {
   const tip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: tipC })); tip.position.y = 0.52; body.add(tip);
   g.scale.setScalar(0.7); E.sc.add(g);
   const N = { mood: 0, moodT: 0, hop: 0, spin: 0, init: false }; const tgt = new THREE.Vector3(); const gray = new THREE.Color(0x8d97a8), white = new THREE.Color(0xffffff);
-  N.react = (ok) => { if (RM()) { N.mood = ok ? 1 : -1; N.moodT = 0.8; return; } N.mood = ok ? 1 : -1; N.moodT = ok ? 0.9 : 1.4; if (ok) { N.hop = 0.5; N.spin = Math.PI * 2; } else burst(E, g.position.clone().add(new THREE.Vector3(0, -0.2, 0)), 0x6fa8ff, 14); };
+  let bub = null, bubT = 0;
+  /** Globo de diálogo sobre Nubi; reemplaza al anterior. */
+  N.say = (text, ms) => { if (bub) { g.remove(bub); bub.material.map.dispose(); bub.material.dispose(); } bub = textSprite(text, { w: 460, size: 38, pad: 16, lines: 2, bg: 'rgba(255,255,255,.96)', fg: '#15161c', border: 'rgba(0,0,0,.12)', scale: 0.0078 }); bub.material.depthTest = false; bub.renderOrder = 11; bub.position.y = 1.25; g.add(bub); bubT = (ms || 1800) / 1000; };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  N.react = (ok) => { N.say(pick(ok ? S.nubiOk : S.nubiNo), 1300); N.react2(ok); };
+  N.react2 = (ok) => { if (RM()) { N.mood = ok ? 1 : -1; N.moodT = 0.8; return; } N.mood = ok ? 1 : -1; N.moodT = ok ? 0.9 : 1.4; if (ok) { N.hop = 0.5; N.spin = Math.PI * 2; } else burst(E, g.position.clone().add(new THREE.Vector3(0, -0.2, 0)), 0x6fa8ff, 14); };
   N.update = (dt, t, player, cam) => {
     const ry = player.rotation.y; tgt.set(player.position.x + Math.cos(ry) * 0.75 - Math.sin(ry) * 0.35, player.position.y + 1.85, player.position.z - Math.sin(ry) * 0.75 - Math.cos(ry) * 0.35);
     if (!N.init) { g.position.copy(tgt); N.init = true; }
@@ -274,6 +297,7 @@ function makeNubi(E) {
     if (N.spin > 0) { const d = Math.min(N.spin, dt * 14); N.spin -= d; body.rotation.y += d; } else { let d = face - body.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); body.rotation.y += d * Math.min(1, dt * 6); }
     body.rotation.z = N.mood < 0 ? Math.sin(t * 2) * 0.12 : Math.sin(t * 1.7) * 0.05;
     skin.color.lerp(N.mood < 0 ? gray : white, Math.min(1, dt * 8)); skin.emissive.setHex(N.mood > 0 ? 0x7dffb0 : 0x9fb6ff); skin.emissiveIntensity = N.mood > 0 ? 0.35 : 0.18;
+    if (bub) { bubT -= dt; bub.material.opacity = Math.min(1, bubT * 4); if (bubT <= 0) { g.remove(bub); bub.material.map.dispose(); bub.material.dispose(); bub = null; } }
     const blink = (t % 3.7) < 0.12; eyes.forEach((e) => { e.scale.y = N.mood > 0 ? 0.45 : blink ? 0.15 : N.mood < 0 ? 0.9 : 1.35; });
   };
   return N;
@@ -325,16 +349,17 @@ function makeAvatar(E, cv, o) {
   const hero = makeHero(); player.add(hero.g);
   const bea = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 4), new THREE.MeshBasicMaterial({ color: 0xffd34d })); bea.rotation.x = Math.PI; bea.visible = false; sc.add(bea);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })); disc.rotation.x = -Math.PI / 2; sc.add(disc);
-  const nubi = makeNubi(E); A.react = nubi.react;
+  const nubi = makeNubi(E); A.react = nubi.react; A.say = nubi.say;
   if (o.flashlight) { const fl = new THREE.SpotLight(0xfff2d6, 0, 14, 0.5, 0.5, 1.2); fl.position.set(0, 1.4, 0); const tg = new THREE.Object3D(); tg.position.set(0, 0.6, 3); player.add(fl); player.add(tg); fl.target = tg; A.flash = fl; }
   const inside = (c, x, z) => (c.t === 'cyl' ? Math.hypot(x - c.x, z - c.z) <= c.r : Math.abs(x - c.x) <= c.hw && Math.abs(z - c.z) <= c.hd);
-  A.spawn = (v) => { A.pos.copy(v || o.start); A.vel.set(0, 0, 0); A.ground = null; A.lastScore = null; };
+  A.autocam = set().autocam;
+  A.spawn = (v) => { A.pos.copy(v || o.start); A.vel.set(0, 0, 0); A.ground = null; A.lastScore = null; A.idleAt = null; };
   A.dist = (obj) => Math.hypot(obj.position.x - A.pos.x, obj.position.z - A.pos.z);
   A.nearest = (list, r) => { let best = null, bd = r; list.forEach((x) => { const p = x.position || x.pos; const d = Math.hypot(p.x - A.pos.x, p.z - A.pos.z); if (d < bd && Math.abs(p.y - A.pos.y) < 2.4) { bd = d; best = x; } }); return best; };
   A.pick = (obj) => { A.carry = obj; obj.userData.carried = true; SFX.pick(); E.tween(obj.scale, { x: 0.72, y: 0.72, z: 0.72 }, 150); };
   A.drop = () => { const c = A.carry; if (!c) return null; A.carry = null; c.userData.carried = false; c.scale.setScalar(1); c.position.set(A.pos.x, (A.ground ? A.ground.top : A.pos.y) + 0.45, A.pos.z); return c; };
   A.act = () => {
-    if (!A.enabled) return;
+    if (!A.enabled) return; A.idleAt = null;
     if (A.carry) { const z = A.nearest(A.zones.filter((z) => z.accepts && (!z.active || z.active())), 1.9); if (z) return z.accepts(A.carry); if (o.dropAnywhere !== false) A.drop(); return; }
     const p = A.nearest(A.picks.filter((p) => !p.userData.done && !p.userData.carried && (!p.userData.can || p.userData.can())), 1.5); if (p) return A.pick(p);
     const z = A.nearest(A.zones.filter((z) => z.act && (!z.active || z.active())), 1.9); if (z) z.act();
@@ -352,10 +377,10 @@ function makeAvatar(E, cv, o) {
       const kz = (A.keys.KeyW || A.keys.ArrowUp ? 1 : 0) - (A.keys.KeyS || A.keys.ArrowDown ? 1 : 0) + A.joy.y;
       fwd.set(Math.cos(A.yaw), 0, Math.sin(A.yaw)); right.crossVectors(fwd, up);
       mv.set(0, 0, 0).addScaledVector(fwd, kz).addScaledVector(right, kx); const mag = Math.min(1, mv.length());
-      if (mag > 0.05) { mv.normalize(); A.vel.x = mv.x * o.speed * mag; A.vel.z = mv.z * o.speed * mag; let d = Math.atan2(mv.x, mv.z) - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d * Math.min(1, dt * 12); }
+      if (mag > 0.05) { mv.normalize(); A.vel.x = mv.x * o.speed * mag; A.vel.z = mv.z * o.speed * mag; if (!drag && kz > -0.2 && A.autocam) { let dy = Math.atan2(mv.z, mv.x) - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); A.yaw += dy * Math.min(1, dt * 1.4) * mag; } let d = Math.atan2(mv.x, mv.z) - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d * Math.min(1, dt * 12); }
       else { A.vel.x *= Math.max(0, 1 - dt * 12); A.vel.z *= Math.max(0, 1 - dt * 12); }
       if (A.jumpQ) A.jbuf = 0.12; A.jumpQ = false; A.jbuf = (A.jbuf || 0) - dt; A.coy = A.ground ? 0.1 : (A.coy || 0) - dt;
-      if (A.jbuf > 0 && A.coy > 0) { A.vel.y = o.jump; A.ground = null; A.jbuf = 0; A.coy = 0; SFX.jump(); if (!RM()) player.scale.set(0.84, 1.2, 0.84); }
+      if (A.jbuf > 0 && A.coy > 0) { A.vel.y = o.jump; A.ground = null; A.jbuf = 0; A.coy = 0; A.jumps = (A.jumps || 0) + 1; SFX.jump(); if (!RM()) player.scale.set(0.84, 1.2, 0.84); }
       A.vel.y -= 22 * dt; const py = A.pos.y; A.pos.addScaledVector(A.vel, dt);
       if (o.bounds) { A.pos.x = Math.max(o.bounds[0], Math.min(o.bounds[1], A.pos.x)); A.pos.z = Math.max(o.bounds[2], Math.min(o.bounds[3], A.pos.z)); }
       let land = null; for (const c of A.cols) { if (c.off) continue; if (inside(c, A.pos.x, A.pos.z) && A.vel.y <= 0 && py >= c.top - 0.06 && A.pos.y <= c.top) land = c; }
@@ -363,7 +388,8 @@ function makeAvatar(E, cv, o) {
       else if (A.ground) { const c = A.ground; if (c.off || !inside(c, A.pos.x, A.pos.z)) A.ground = null; else { A.pos.y = c.top; A.vel.y = 0; } }
       if (A.ground && A.ground.dx) { A.pos.x += A.ground.dx; } if (A.ground && A.ground.dz) { A.pos.z += A.ground.dz; }
       if (A.pos.y < o.fallY) { if (A.carry) { const c = A.carry; A.carry = null; c.userData.carried = false; c.scale.setScalar(1); if (c.userData.home) c.position.copy(c.userData.home); } A.spawn(); A.onFall && A.onFall(); }
-      A.mag = mag;
+      A.mag = mag; if (A.idleAt == null || mag > 0.05 || A.jbuf > 0) A.idleAt = t; // reloj real: la pista sale a los 9 s aunque el equipo sea lento
+      if (t - A.idleAt > 9 && GM.running) { A.idleAt = t + 6; nubi.say(A.carry ? S.nubiCarry : S.nubiIdle[GM.id], 3200); }
       const txt = prompt(); if (txt !== A.lastPrompt) { A.lastPrompt = txt; const el = document.getElementById('prompt3'); if (el) { el.textContent = txt; el.hidden = !txt; } }
     }
     hero.update(dt, t, A.enabled ? A.mag || 0 : 0, A.enabled && !A.ground);
@@ -394,7 +420,7 @@ function makeAvatar(E, cv, o) {
   joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(jid); e.stopPropagation(); });
   joy.addEventListener('pointermove', (e) => { if (e.pointerId !== jid) return; const b = joy.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } A.joy.x = x; A.joy.y = -y; knob.style.transform = `translate(${x * 26}px,${y * 26}px)`; });
   const jend = () => { jid = null; A.joy.x = 0; A.joy.y = 0; knob.style.transform = ''; }; joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
-  A.banner = (title, sub) => new Promise((res) => { AU.music.level(GM.L && GM.L.level ? GM.L.level : 0); const b = document.getElementById('lvlb'); if (!b) return res(); SFX.lvl(); b.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); live(title + (sub ? '. ' + sub : '')); setTimeout(() => { b.hidden = true; res(); }, RM() ? 600 : 2000); });
+  A.banner = (title, sub) => new Promise((res) => { AU.music.level(GM.L && GM.L.level ? GM.L.level : 0); if (GM.L && GM.L.level > 0) { burst(E, new THREE.Vector3(A.pos.x, A.pos.y + 1.2, A.pos.z), 0xffd34d, 70); A.say(S.nubiLevel, 1900); } const b = document.getElementById('lvlb'); if (!b) return res(); SFX.lvl(); b.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); live(title + (sub ? '. ' + sub : '')); setTimeout(() => { b.hidden = true; res(); }, RM() ? 600 : 2000); });
   A.dispose = () => { removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); document.removeEventListener('click', onClick, true); pad.remove(); };
   return A;
 }
@@ -427,7 +453,7 @@ function learn(g, ok, mark) {
   GM.why = { g, ok }; SFX[ok ? 'ok' : 'no'](); react(ok);
 }
 /** Respuesta física a un acierto o error: Nubi reacciona y el motor hace hitstop, sacudón o kick de FOV. */
-function react(ok) { if (GM.A && GM.A.react) GM.A.react(ok); if (GM.eng && GM.eng.feel) GM.eng.feel(ok); }
+function react(ok) { GM.reacts = (GM.reacts || 0) + 1; if (GM.A && GM.A.react) GM.A.react(ok); if (GM.eng && GM.eng.feel) GM.eng.feel(ok); }
 const clip = (t, n) => { t = String(t || ''); if (t.length <= n) return t; const c = t.lastIndexOf(' ', n - 1); return t.slice(0, c > n * 0.6 ? c : n - 1) + '…'; };
 function whyCard(g, ok) {
   return `<div class="why ${ok ? 'ok' : 'no'}"><span class="wk">${ok ? S.whyOk : S.whyNo} · ${pm(g.p)} ${C[g.p]}</span><b>${esc(g.t)}</b><p>${esc(clip(g.b, 260))}</p><span class="lk">${g.href ? `<a href="${esc(g.href)}">${S.linkArch}</a>` : ''}${g.capHref ? `<a href="${esc(g.capHref)}">${S.linkDict}</a>` : ''}${g.src && g.src[0] ? `<a href="${esc(g.src[0])}" target="_blank" rel="noopener">${S.linkDocs}</a>` : ''}</span></div>`;
@@ -445,6 +471,48 @@ function setPause(on) {
 }
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && GM.setOpen) { e.preventDefault(); closeSettings(); return; } if (GM.setOpen) return; if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && GM.running && GM.eng && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); setPause(!GM.eng.paused); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && GM.running) setPause(true); });
+/* ================= Tutorial jugable (primera vez en cada juego) ================= */
+/*
+ * Cuatro pasos sobre la partida real: moverse, saltar, agarrar y entregar. Mientras dura, el
+ * nivel no presiona (no se caen paquetes ni vencen tickets ni corre el reloj). Quien juega con
+ * las acciones accesibles salta directo al paso que corresponde.
+ */
+function startTutorial() {
+  endTutorial(false);
+  if ((store.get('tut', {}))[GM.id]) return;
+  const st = document.getElementById('stage3'); if (!st) return;
+  const el = document.createElement('div'); el.className = 'coach'; el.setAttribute('role', 'status'); st.appendChild(el);
+  const T = { el, step: 0, t0: null, from: null, j0: 0, r0: GM.reacts || 0, done: false };
+  GM.tut = T;
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const steps = [
+    { txt: () => S.tutMove[touch ? 'touch' : 'key'], ok: (A) => T.from && Math.hypot(A.pos.x - T.from.x, A.pos.z - T.from.z) > 1.5 },
+    { txt: () => S.tutJump[touch ? 'touch' : 'key'], ok: (A) => (A.jumps || 0) > T.j0 },
+    { txt: () => S.tutGrab[GM.id], ok: (A) => !!A.carry },
+    { txt: () => S.tutDrop[GM.id], ok: () => (GM.reacts || 0) > T.r0 },
+  ];
+  const paint = () => { el.innerHTML = `<div class="ch"><b>${S.tutTitle(T.step + 1, steps.length)}</b><button type="button" class="chip" data-tutskip>${S.tutSkip}</button></div><p>${steps[T.step].txt()}</p><div class="cd" aria-hidden="true">${steps.map((_, i) => `<i class="${i < T.step ? 'ok' : i === T.step ? 'on' : ''}"></i>`).join('')}</div>`; live(el.querySelector('p').textContent); };
+  T.tick = () => {
+    const A = GM.A; if (!A || !A.enabled || T.done) return;
+    if (!T.from) { T.from = A.pos.clone(); T.j0 = A.jumps || 0; paint(); }
+    let k = T.step; if (A.carry && k < 2) k = 2; if ((GM.reacts || 0) > T.r0 && k < 3) k = 3;
+    if (k !== T.step) { T.step = k; paint(); }
+    if (steps[T.step].ok(A)) {
+      SFX.coin(); T.step++;
+      if (T.step === 1) T.j0 = A.jumps || 0;
+      if (T.step >= steps.length) return endTutorial(true, true);
+      paint();
+    }
+  };
+  T.loop = setInterval(T.tick, 120);
+}
+function endTutorial(save, completed) {
+  const T = GM.tut; if (!T) return; GM.tut = null; T.done = true; clearInterval(T.loop);
+  if (save) { const all = store.get('tut', {}); all[GM.id] = true; store.set('tut', all); }
+  if (completed) { T.el.innerHTML = `<p class="cdone">${S.tutDone}</p>`; live(S.tutDone); if (GM.A && GM.A.say) GM.A.say(S.tutDone, 2200); setTimeout(() => T.el.remove(), 2200); }
+  else T.el.remove();
+}
+
 /* ================= Ajustes ================= */
 function settingsHTML() {
   const s = set(); const pct = (v) => Math.round(v * 100);
@@ -452,9 +520,9 @@ function settingsHTML() {
   const sw = (k, label) => `<label class="sw"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><span>${label}</span></label>`;
   return `<div class="ovc sets" role="dialog" aria-modal="true" aria-labelledby="sets-h"><h2 id="sets-h">${S.settings}</h2><div class="srows">
     ${sw('sound', S.setSound)}${rg('music', S.setMusic, pct(s.music), 0, 100)}${rg('sfx', S.setSfx, pct(s.sfx), 0, 100)}
-    ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('invert', S.setInvert)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
+    ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('autocam', S.setAutocam)}${sw('invert', S.setInvert)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
     <label class="rg"><span>${S.setQuality}</span><select data-set="quality">${['auto', 'high', 'low'].map((q) => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${S.quality[q]}</option>`).join('')}</select></label>
-    </div>${GM.running ? `<p class="k2">${S.setNext}</p>` : ''}<button type="button" class="btn pri" data-gsetclose>${ic('tick')}${S.done}</button></div>`;
+    </div>${GM.running ? `<p class="k2">${S.setNext}</p>` : ''}<button type="button" class="btn" data-tutreset>${S.tutReplay}</button><button type="button" class="btn pri" data-gsetclose>${ic('tick')}${S.done}</button></div>`;
 }
 function openSettings() {
   const ov = document.getElementById('ov'); if (!ov || GM.setOpen) return;
@@ -472,7 +540,7 @@ const onSet = (e) => {
   const el = e.target.closest && e.target.closest('[data-set]'); if (!el) return; const k = el.dataset.set;
   if (k === 'sound') { store.set('sfx', el.checked); renderLearning(); }
   else { const all = store.get('settings', {}); all[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? (+el.value) / 100 : el.value; store.set('settings', all); }
-  AU.apply(); if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
+  AU.apply(); if (k === 'autocam' && GM.A) GM.A.autocam = el.checked; if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
 };
 document.addEventListener('input', onSet); document.addEventListener('change', onSet);
 const AU = makeAudio(set);
@@ -527,14 +595,14 @@ function gRouter(cv) {
   const miss = (g, text) => { learn(g, false); L.lives--; L.combo = 1; L.review.push(g); shake(E, 0.3, 350); L.msg = 'no|' + text; if (L.lives <= 0) end(); };
   const nextLevel = async () => { A.enabled = false; if (L.level + 1 >= LV.length) return end(true); L.level++; L.ok = 0; L.lives = Math.min(3, L.lives + 1); [...L.packets].forEach(remove); setup(); await A.banner('Nivel ' + (L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
   const setup = () => { const lv = LV[L.level]; belts.forEach((b, i) => { b.on = i < lv.belts; b.m.visible = b.on; }); L.spawnIn = 1; L.shuffleIn = 14; PX.forEach((x, i) => { portals[i].pos.x = x; }); };
-  const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; endScreen(L.score, (won ? S.rWon : S.reached(L.level + 1)) + S.livesLine(lifeStr(L.lives)), S.rShare(L.score, L.level + 1), L.review.slice(0, 8)); };
+  const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; endScreen(L.score, (won ? S.rWon : S.reached(L.level + 1)) + S.livesLine(lifeStr(L.lives)), S.rShare(L.score, L.level + 1), L.review.slice(0, 8), won ? 3 : L.level); };
   A.onTick = (dt, t) => {
     beltTex.offset.x -= dt * 0.6 * (LV[L.level] ? LV[L.level].speed : 1);
     portals.forEach((p) => { p.ring.rotation.z += dt * 0.8; p.disk.material.opacity = 0.14 + Math.sin(t * 3 + p.pos.x) * 0.06; });
     if (!GM.running || !A.enabled) return;
     const lv = LV[L.level];
-    L.spawnIn -= dt; if (L.spawnIn <= 0) { spawn(); L.spawnIn = lv.every; }
-    L.packets.slice().forEach((pk) => { if (pk.userData.carried) return; if (pk.userData.belt && !pk.userData.dropped) { pk.position.x += lv.speed * dt; pk.rotation.y += dt; if (pk.position.x > 7.8) { remove(pk); miss(pk.userData.g, S.rFell(C[pk.userData.g.p])); hud(); } } });
+    L.spawnIn -= dt; if (L.spawnIn <= 0 && !(GM.tut && L.packets.length)) { spawn(); L.spawnIn = lv.every; } // en el tutorial, un paquete por vez y sin que se caiga
+    L.packets.slice().forEach((pk) => { if (pk.userData.carried) return; if (pk.userData.belt && !pk.userData.dropped) { pk.position.x += (GM.tut && pk.position.x > -2 ? 0 : lv.speed) * dt; pk.rotation.y += dt; if (pk.position.x > 7.8) { remove(pk); miss(pk.userData.g, S.rFell(C[pk.userData.g.p])); hud(); } } });
     L.packets.forEach((pk) => { if (!pk.userData.carried && pk.position.y < 0.6 && !pk.userData.belt) pk.position.y = 0.45; });
     if (lv.shuffle) { L.shuffleIn -= dt; if (L.shuffleIn <= 0) { L.shuffleIn = 14; const xs = shuffle(PX); portals.forEach((p, i) => E.tween(p.pos, { x: xs[i] }, 900)); L.msg = '|' + S.rShuffle; hud(); } }
     const sec = Math.floor(t); if (sec !== L.ls) { L.ls = sec; }
@@ -599,7 +667,7 @@ function gIsland(cv) {
     A.enabled = false; for (let i = 0; i < 15; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 1.6), new THREE.MeshStandardMaterial({ color: 0x9a6b3f })); pl.castShadow = true; pl.position.set(-4.0 + i * 0.57, 4, 0); sc.add(pl); L.objs.push(pl); E.tween(pl.position, { y: TOP - 0.07 }, 380); await wait(55); }
     bridgeCol.off = false; if (flagModel) { const f = flagModel.clone(true); fitTo(f, 1.8, 'y'); f.position.set(RX + 2.6, 0, -2.4); sitOn(f, TOP); sc.add(f); L.objs.push(f); }
     burst(E, new THREE.Vector3(RX, 2, 0), 0xffe08a, 90); L.score += 400; L.msg = 'ok|' + S.mDone; hud(); await wait(1400);
-    if (!GM.running) return; if (L.level + 1 >= LV.length) { GM.running = false; endScreen(L.score, S.mEnd(L.coins, L.mistakes), S.mShare(L.score), L.review.slice(0, 8)); return; }
+    if (!GM.running) return; if (L.level + 1 >= LV.length) { GM.running = false; endScreen(L.score, S.mEnd(L.coins, L.mistakes), S.mShare(L.score), L.review.slice(0, 8), L.mistakes <= 1 ? 3 : L.mistakes <= 4 ? 2 : 1); return; }
     L.level++; setup(); await A.banner('Nivel ' + (L.level + 1), LV[L.level].name + ' · ' + C[L.from] + ' → ' + C[L.to]); if (GM.running) { A.enabled = true; L.msg = ''; hud(); }
   };
   A.onFall = () => { L.msg = 'no|' + S.mWater; hud(); };
@@ -643,7 +711,7 @@ function gOncall(cv) {
   const handoff = (tk, d) => { A.carry = null; tk.userData.carried = false; const inc = tk.userData.inc; const ok = inc.g.p === d.k; if (ok) { const s0 = d.glow.intensity; d.glow.intensity = 3; setTimeout(() => { d.glow.intensity = s0; }, 400); } close(inc, ok, S.gEscalated); };
   const nextLevel = async () => { A.enabled = false; [...L.inc].forEach((i) => { sc.remove(i.tk); i.r.panel.material.opacity = 0; }); L.inc = []; A.picks = []; if (L.level + 1 >= LV.length) return end(true); L.level++; L.done = 0; L.lives = Math.min(3, L.lives + 1); setupLevel(); A.spawn(); await A.banner('Nivel ' + (L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
   const setupLevel = () => { const dark = LV[L.level].dark; amb.intensity = dark ? 0.08 : 0.7; ceil.forEach((c) => { if (c.isLight) c.intensity = dark ? 0.02 : 0.4; else c.visible = !dark; }); A.flash.intensity = dark ? 3.2 : 0; };
-  const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; endScreen(L.score, (won ? S.gWon : S.reached(L.level + 1)) + S.gEnd(L.res), S.gShare(L.score, L.res), L.review.slice(0, 8)); };
+  const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; endScreen(L.score, (won ? S.gWon : S.reached(L.level + 1)) + S.gEnd(L.res), S.gShare(L.score, L.res), L.review.slice(0, 8), won ? 3 : L.level); };
   let blink = 0;
   A.onTick = (dt, t) => {
     blink += dt; if (blink > 0.12) { blink = 0; for (let n = 0; n < 24; n++) { const r = racks[Math.floor(Math.random() * racks.length)]; r.leds[Math.floor(Math.random() * r.leds.length)].material = ledM[Math.random() < 0.65 ? 0 : 1]; } }
@@ -651,7 +719,7 @@ function gOncall(cv) {
     if (!GM.running || !A.enabled) return;
     const lv = LV[L.level];
     if (L.inc.length < lv.conc && L.done + L.inc.length < lv.n) { L.raiseIn = (L.raiseIn == null ? 1 : L.raiseIn) - dt; if (L.raiseIn <= 0) { raise(); L.raiseIn = 2.5; hud(); } }
-    L.inc.slice().forEach((inc) => { if (!inc.tk.userData.carried) inc.tk.rotation.y += dt; inc.r.panel.material.opacity = 0.25 + Math.abs(Math.sin(t * 7)) * 0.35; inc.left -= dt; if (inc.left <= 0) { if (A.carry === inc.tk) A.carry = null; close(inc, false, S.gTimeout); } });
+    L.inc.slice().forEach((inc) => { if (!inc.tk.userData.carried) inc.tk.rotation.y += dt; inc.r.panel.material.opacity = 0.25 + Math.abs(Math.sin(t * 7)) * 0.35; if (!GM.tut) inc.left -= dt; if (inc.left <= 0) { if (A.carry === inc.tk) A.carry = null; close(inc, false, S.gTimeout); } });
     const s = Math.ceil(Math.min(...L.inc.map((i) => i.left).concat([99]))); if (s !== L.ls) { L.ls = s; hud(); }
   };
   const hud = () => hud3p([[`${L.level + 1}/3`, S.stLevel], [`${L.done}/${LV[L.level].n}`, S.gStInc], [NF(L.score), S.stScore], [lifeStr(L.lives), S.lives]].concat(L.inc.map((i) => [`${Math.ceil(i.left)} s`, 'INC-' + i.id])),
@@ -706,10 +774,10 @@ function gTerminal(cv) {
     hud();
   };
   const nextLevel = async () => { A.enabled = false; if (L.level + 1 >= LV.length) return end(true); L.level++; L.n = 0; L.lives = Math.min(3, L.lives + 1); A.spawn(); await A.banner('Nivel ' + (L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; ask(); } };
-  const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; screen([{ t: '$ shutdown -h now', c: '#8a8a8a' }]); endScreen(L.score, (won ? S.tWon : S.reached(L.level + 1)) + S.tEnd(L.streak), S.tShare(L.score, L.level + 1), L.review.filter(Boolean).slice(0, 8)); };
+  const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; screen([{ t: '$ shutdown -h now', c: '#8a8a8a' }]); endScreen(L.score, (won ? S.tWon : S.reached(L.level + 1)) + S.tEnd(L.streak), S.tShare(L.score, L.level + 1), L.review.filter(Boolean).slice(0, 8), won ? 3 : L.level); };
   A.onTick = (dt, t) => {
     slot.rotation.z += dt; L.tokens.forEach((tok, i) => { tok.userData.cube.rotation.y += dt * 1.5; if (tok.userData.carried) return; const lv = LV[L.level]; if (lv && lv.orbit && !lv.risers) { tok.userData.ang += dt * 0.35; tok.position.x = Math.cos(tok.userData.ang) * 3.6; tok.position.z = Math.sin(tok.userData.ang) * 2.6 + 0.4; } tok.position.y = tok.userData.home.y + Math.sin(t * 2 + i) * 0.12; });
-    if (!GM.running || !A.enabled || !LV[L.level].time) return; L.left -= dt; if (L.left <= 0) { L.lives--; L.streak = 0; L.msg = 'no|' + S.tTimeUp; if (L.q) { L.review.push(L.q.kind === 'cloud' ? L.q.g : null); if (L.q.kind === 'cloud') learn(L.q.g, false); } if (L.lives <= 0) return end(); ask(); } const s = Math.ceil(L.left); if (s !== L.ls) { L.ls = s; hud(); }
+    if (!GM.running || !A.enabled || !LV[L.level].time) return; if (!GM.tut) L.left -= dt; if (L.left <= 0) { L.lives--; L.streak = 0; L.msg = 'no|' + S.tTimeUp; if (L.q) { L.review.push(L.q.kind === 'cloud' ? L.q.g : null); if (L.q.kind === 'cloud') learn(L.q.g, false); } if (L.lives <= 0) return end(); ask(); } const s = Math.ceil(L.left); if (s !== L.ls) { L.ls = s; hud(); }
   };
   const hud = () => hud3p([[`${L.level + 1}/3`, S.stLevel], [`${L.n}/${LV[L.level].n}`, S.tStAns], [NF(L.score), S.stScore], [String(L.streak) + (L.streak >= 5 ? ' · sudo' : ''), S.tStStreak], [lifeStr(L.lives), S.lives]].concat(LV[L.level].time ? [[Math.max(0, Math.ceil(L.left)) + ' s', S.tStTime]] : []),
     L.msg || (L.q ? '|' + L.q.text : ''), S.tKeys,
@@ -727,9 +795,11 @@ document.addEventListener('click', (e) => {
   if (d.game) { e.stopImmediatePropagation(); if (d.game === GM.id && !GM.running) return; GM.id = d.game; store.set('game3d', d.game); document.querySelectorAll('.gcard').forEach((c) => { const on = c.dataset.game === d.game; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }); mountGame(); return; }
   if (d.gsfx != null) { e.stopImmediatePropagation(); const v = !store.get('sfx', true); store.set('sfx', v); t.setAttribute('aria-pressed', String(v)); t.textContent = v ? S.sfxOn : S.sfxOff; AU.apply(); if (v) SFX.ok(); return; }
   if (d.gset != null) { e.stopImmediatePropagation(); openSettings(); return; }
+  if (d.tutreset != null) { e.stopImmediatePropagation(); store.set('tut', {}); toast(S.tutReset); return; }
+  if (d.tutskip != null) { e.stopImmediatePropagation(); endTutorial(true); return; }
   if (d.gsetclose != null) { e.stopImmediatePropagation(); closeSettings(); return; }
   if (d.gpause != null || d.gresume != null) { e.stopImmediatePropagation(); setPause(d.gpause != null); return; }
-  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); const s = document.getElementById('stage3'); if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
+  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
   if (d.gshare != null) { e.stopImmediatePropagation(); return copy(d.gshare, S.copied); }
 }, true);
 
@@ -783,7 +853,7 @@ document.addEventListener('click', (e) => {
 /** Punto de entrada: la página pasa los datos ya localizados. */
 export function initPlay(data) {
   G = data.g; D = { caps: data.caps }; CAPS = Object.fromEntries(data.caps.map((c) => [c.id, c])); AB = data.base; NAMES = data.names; S = STR[data.lang] || STR.es; nameGames();
-  document.querySelectorAll('.gcard').forEach((c) => { const on = c.dataset.game === GM.id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); const em = c.querySelector('em'); if (em) em.textContent = best(c.dataset.game) ? S.best + NF(best(c.dataset.game)) : S.unplayed; });
+  document.querySelectorAll('.gcard').forEach((c) => { const on = c.dataset.game === GM.id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); const em = c.querySelector('em'); if (em) em.textContent = cardMeta(c.dataset.game); });
   window.__play = GM; GM.AU = AU; // gancho de lectura para las pruebas end-to-end
   renderLearning(); renderDaily();
   const st = document.getElementById('stage3');

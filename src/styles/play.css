@@ -169,3 +169,25 @@
 /* el header es sticky: al llevar el escenario a la vista, que no quede tapado su borde superior */
 .play .stage3{scroll-margin-top:var(--stage-top,132px)}
 .play .ov:has(.sets){background:rgba(8,8,12,.9)}
+
+/* Estrellas del final de partida */
+.play .ovc .stars{display:flex;gap:6px;font-size:34px;line-height:1}
+.play .ovc .stars span{color:rgba(255,255,255,.22)}
+.play .ovc .stars span.on{color:#ffd34d;text-shadow:0 0 14px rgba(255,211,77,.55);animation:starpop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i) * .18s + .15s)}
+@keyframes starpop{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.play .ovc .stars span.on{animation:none}}
+
+/* Tutorial jugable */
+.play .coach{position:absolute;top:10px;left:10px;z-index:3;max-width:min(380px,calc(100% - 130px));padding:10px 12px;border-radius:12px;background:rgba(10,10,14,.86);color:#ededed;font-size:14px;line-height:1.4;display:grid;gap:6px;border:1px solid rgba(255,255,255,.14)}
+.play .coach .ch{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.play .coach .ch b{font-size:12px;font-family:var(--mono);color:#ffd34d;font-weight:500}
+.play .coach .chip{min-height:28px;padding:2px 10px;font-size:12px;color:#ededed;border-color:rgba(255,255,255,.3);background:transparent}
+.play .coach p{margin:0}
+.play .coach kbd{font-family:var(--mono);font-size:11px;border:1px solid rgba(255,255,255,.4);border-radius:5px;padding:0 5px}
+.play .coach .cd{display:flex;gap:5px}
+.play .coach .cd i{width:18px;height:4px;border-radius:2px;background:rgba(255,255,255,.2)}
+.play .coach .cd i.on{background:#ffd34d}
+.play .coach .cd i.ok{background:#2fae74}
+.play .coach .cdone{color:#7dffb0;font-weight:600}
+.play .stage3:has(.coach) .prompt3{top:auto;bottom:16px}
+@media (pointer: coarse), (max-width: 759px){.play .stage3:has(.coach) .prompt3{bottom:140px}}
