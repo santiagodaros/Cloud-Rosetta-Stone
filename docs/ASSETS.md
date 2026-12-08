@@ -9,17 +9,19 @@ listados en [`manifest.json`](../public/assets/3d/manifest.json), con su fuente,
    "solo personal", y nada generado con herramientas cuyo plan limite la redistribución.
 2. **Cada archivo en el manifest** con `source`, `license` y `use`. Si la licencia pide conservar el
    aviso (MIT), el `LICENSE.md` original va en la misma carpeta.
-3. **Livianos**: HDRI y texturas a 1k, modelos low-poly. Antes de llevarlos a producción, comprimir
+3. **Livianos**: texturas a 512 px (JPEG calidad 82), HDRI a 256 o 512 px de ancho y modelos low-poly.
+   Las fuentes de Poly Haven se bajan a 1k y se reducen con ImageMagick
+   (`convert in.jpg -resize 512x512 -strip -quality 82 out.jpg`; `convert in.hdr -resize 512x256 out.hdr`). Si crecen, comprimir
    glTF con Draco y texturas a KTX2 o WebP.
 
 ## Inventario
 
 | Asset | Tipo | Autor | Licencia | Fuente |
 |---|---|---|---|---|
-| `fireplace_1k.hdr` | HDRI | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/fireplace> |
-| `kloppenheim_06_puresky_1k.hdr` | HDRI | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/kloppenheim_06_puresky> |
-| `wood_table_001_*_1k.jpg` (diff, normal GL, rough) | Textura PBR | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/wood_table_001> |
-| `metal_plate_*_1k.jpg` (diff, normal GL, rough) | Textura PBR | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/metal_plate> |
+| `fireplace_256.hdr` | HDRI | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/fireplace> |
+| `kloppenheim_06_puresky_512.hdr` | HDRI | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/kloppenheim_06_puresky> |
+| `wood_table_001_*_512.jpg` (diff, normal GL, rough) | Textura PBR | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/wood_table_001> |
+| `metal_plate_*_512.jpg` (diff, normal GL, rough) | Textura PBR | Poly Haven | CC0 1.0 | <https://polyhaven.com/a/metal_plate> |
 | `kenney-platformer/*.glb` (platform-grass-large-round, platform-medium, cloud, flag, grass, coin, character con animaciones) y su `colormap.png` | Modelos | Kenney | MIT | <https://github.com/KenneyNL/Starter-Kit-3D-Platformer> |
 | `kenney-city/*.glb` (grass-trees, grass-trees-tall) y su `colormap.png` | Modelos | Kenney | MIT | <https://github.com/KenneyNL/Starter-Kit-City-Builder> |
 

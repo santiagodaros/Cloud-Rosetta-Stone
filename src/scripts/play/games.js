@@ -5,16 +5,32 @@
  * La lógica de aprendizaje (memoria, repaso, medallas, racha) vive en src/lib/learning.ts y tiene tests.
  * Los textos de los juegos están en español; las advertencias llegan en el idioma de la página.
  */
-import * as T from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { applyOrigin, ORIGIN_KEY } from '../../lib/origin-client.ts';
 import { dailyReview, dayKey, mastery, medal, pickIndex, record, streak, weight } from '../../lib/learning.ts';
 
-const THREE = { ...T, GLTFLoader, RGBELoader, EffectComposer, RenderPass, UnrealBloomPass };
+/*
+ * Three.js (~700 KB) se carga recién cuando el escenario se acerca a la pantalla: el progreso y el
+ * repaso del día funcionan al instante, sin esperar el motor 3D.
+ */
+let THREE = null;
+let threeP = null;
+function loadThree() {
+  if (!threeP) {
+    threeP = Promise.all([
+      import('three'),
+      import('three/examples/jsm/loaders/GLTFLoader.js'),
+      import('three/examples/jsm/loaders/RGBELoader.js'),
+      import('three/examples/jsm/postprocessing/EffectComposer.js'),
+      import('three/examples/jsm/postprocessing/RenderPass.js'),
+      import('three/examples/jsm/postprocessing/UnrealBloomPass.js'),
+    ]).then(([T, a, b, c, d, e]) => (THREE = { ...T, GLTFLoader: a.GLTFLoader, RGBELoader: b.RGBELoader, EffectComposer: c.EffectComposer, RenderPass: d.RenderPass, UnrealBloomPass: e.UnrealBloomPass }));
+    threeP.catch(() => { threeP = null; });
+  }
+  return threeP;
+}
+/* Celulares y pantallas chicas arrancan con menos resolución y sombras más chicas. */
+const LOW = () => matchMedia('(pointer: coarse)').matches || innerWidth < 760;
+const vibrate = (ms) => { try { if (store.get('sfx', true) && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 const C = { azure: 'Azure', aws: 'AWS', gcp: 'GCP' };
 const K = ['aws', 'azure', 'gcp'];
 const SEVO = ['security', 'iam', 'networking', 'cost', 'reliability', 'operations'];
@@ -50,9 +66,9 @@ function toast(m) { const t = document.createElement('div'); t.className = 'ptoa
 function copy(text, ok) { if (!navigator.clipboard) return toast('No se pudo copiar'); navigator.clipboard.writeText(text).then(() => toast(ok), () => toast('No se pudo copiar')); }
 
 /* Assets reales (Poly Haven CC0 · Kenney MIT), servidos desde public/assets/3d. */
-const HDRI = { hdr_fireplace: 'hdri/fireplace_1k.hdr', hdr_sky: 'hdri/kloppenheim_06_puresky_1k.hdr' };
+const HDRI = { hdr_fireplace: 'hdri/fireplace_256.hdr', hdr_sky: 'hdri/kloppenheim_06_puresky_512.hdr' };
 const aURL = (p) => AB + 'assets/3d/' + p;
-const aTex = (name, srgb, rep) => { const t = new THREE.TextureLoader().load(aURL('textures/' + name + '_1k.jpg')); if (srgb) t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.anisotropy = 8; return t; };
+const aTex = (name, srgb, rep) => { const t = new THREE.TextureLoader().load(aURL('textures/' + name + '_512.jpg')); if (srgb) t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.anisotropy = 8; return t; };
 const aPBR = (base, rep) => ({ map: aTex(base + '_diff', true, rep), normalMap: aTex(base + '_nor_gl', false, rep), roughnessMap: aTex(base + '_rough', false, rep) });
 function aEnv(E, name) {
   return new Promise((res) => {
@@ -94,28 +110,43 @@ const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
 /* ---------- Motor común ---------- */
 function makeEngine(cv, o) {
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.localClippingEnabled = true; r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  let pr = Math.min(devicePixelRatio, LOW() ? 1.5 : 2); r.setPixelRatio(pr); r.localClippingEnabled = true; r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = o.exposure || 1.1;
   const sc = new THREE.Scene(); sc.background = new THREE.Color(o.bg); if (o.fog) sc.fog = new THREE.FogExp2(o.bg, o.fog);
   const cam = new THREE.PerspectiveCamera(o.fov || 45, 1, 0.1, 200);
   let comp = null, bloom = null;
   try { if (o.bloom && THREE.EffectComposer && THREE.UnrealBloomPass) { comp = new THREE.EffectComposer(r); comp.addPass(new THREE.RenderPass(sc, cam)); bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), o.bloom[0], o.bloom[1], o.bloom[2]); comp.addPass(bloom); } } catch (e) { comp = null; }
-  const E = { r, sc, cam, comp, fns: [], tws: [], raf: 0, t0: performance.now(), dead: false };
+  const E = { r, sc, cam, comp, fns: [], tws: [], raf: 0, t0: performance.now(), dead: false, paused: false, vis: true, q: 0 };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { E.vis = es[0].isIntersecting; }) : null; if (io) io.observe(cv);
   E.size = () => { const b = cv.parentElement.getBoundingClientRect(); r.setSize(b.width, b.height, false); if (comp) comp.setSize(b.width, b.height); cam.aspect = b.width / b.height; if (o.onSize) o.onSize(b.width, b.height, cam); cam.updateProjectionMatrix(); };
   E.size(); addEventListener('resize', E.size);
   E.tween = (obj, to, ms, done, ez) => { if (RM()) { Object.assign(obj, to); done && done(); return; } const from = {}; for (const k in to) from[k] = obj[k]; E.tws.push({ obj, from, to, ms, t: performance.now(), done, ez: ez || easeO }); };
   E.tw = (obj, to, ms, ez) => new Promise((res) => E.tween(obj, to, ms, res, ez));
-  let last = performance.now();
+  let last = performance.now(), acc = 0, frames = 0;
+  /* Si el promedio baja de ~40 FPS: primero menos resolución, después sin bloom, después sin sombras. */
+  const adapt = (raw) => {
+    acc += raw; frames++; if (frames < 90) return; const avg = acc / frames; acc = 0; frames = 0;
+    if (avg < 1 / 40) return;
+    if (pr > 1) { pr = Math.max(1, pr - 0.25); r.setPixelRatio(pr); E.size(); }
+    else if (comp) { comp = null; E.comp = null; }
+    else if (r.shadowMap.enabled) { r.shadowMap.enabled = false; sc.traverse((m) => { if (m.material) [].concat(m.material).forEach((x) => { x.needsUpdate = true; }); }); }
+    else return;
+    E.q++;
+  };
   const loop = (now) => {
     if (E.dead) return; if (!document.body.contains(cv)) { E.dispose(); return; }
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    E.raf = requestAnimationFrame(loop);
+    const raw = (now - last) / 1000; last = now;
+    if (!E.vis) return;
+    if (E.paused) { (comp ? comp.render() : r.render(sc, cam)); return; }
+    if (GM.running && raw < 0.25) adapt(raw);
+    const dt = Math.max(0, Math.min(0.05, raw));
     E.tws = E.tws.filter((a) => { const p = Math.min(1, (now - a.t) / a.ms); const e = a.ez(p); for (const k in a.to) a.obj[k] = a.from[k] + (a.to[k] - a.from[k]) * e; if (p >= 1) { a.done && a.done(); return false; } return true; });
     E.fns.forEach((f) => f(dt, now / 1000));
     if (comp) comp.render(); else r.render(sc, cam);
-    E.raf = requestAnimationFrame(loop);
   };
   E.raf = requestAnimationFrame(loop);
-  E.dispose = () => { E.dead = true; cancelAnimationFrame(E.raf); removeEventListener('resize', E.size); try { r.dispose(); } catch (e) {} };
+  E.dispose = () => { E.dead = true; cancelAnimationFrame(E.raf); removeEventListener('resize', E.size); if (io) io.disconnect(); try { r.dispose(); } catch (e) {} };
   return E;
 }
 function ctex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t._c = c; t._x = x; return t; }
@@ -147,18 +178,24 @@ function startScreen() {
   const how = { enrutador: 'Los paquetes llegan por la cinta: agarrá uno, leé la advertencia y llevalo al portal de su nube antes de que se caiga. Nivel 2 suma otra cinta; en el 3 los portales cambian de lugar. ' + mvTxt, migracion: 'Agarrá cada caja en una isla, cruzá saltando por las plataformas y dejala en el pedestal de su equivalente. Nivel 2: plataformas que se mueven. Nivel 3: una desaparece. ' + mvTxt, guardia: 'Un rack titila en rojo: corré, tomá el ticket y llevalo al equipo de su nube al fondo del pasillo antes de que se venza. Nivel 2: dos alarmas a la vez. Nivel 3: apagón, solo con linterna. ' + mvTxt, terminal: 'La consola hace una pregunta: buscá el cristal con la respuesta correcta y metelo en la consola. Nivel 2: los cristales orbitan. Nivel 3: con tiempo y en altura. Racha de 5 = modo sudo ×2. ' + mvTxt };
   return `<div class="ovc"><span class="k2" style="margin:0">${g[1]}${best(g[0]) ? ' · récord ' + best(g[0]).toLocaleString('es-AR') : ''}</span><h2>${esc(g[2])}</h2><p>${how[GM.id]}</p><button type="button" class="btn pri" data-gstart>${ic('flash')}Empezar</button></div>`;
 }
-function mountGame() {
+async function mountGame() {
   if (GM.eng) { GM.eng.dispose(); GM.eng = null; }
   if (GM.cleanup) { GM.cleanup(); GM.cleanup = null; }
-  GM.running = false;
+  GM.running = false; setPause(false); showPauseBtn(false);
   const cv = document.getElementById('c3'); if (!cv) return;
-  const ov = document.getElementById('ov'); ov.innerHTML = startScreen(); ov.hidden = false;
+  const ov = document.getElementById('ov'); ov.hidden = false;
   document.getElementById('hud2').innerHTML = '';
-  if (typeof THREE === 'undefined') { document.getElementById('nogl').hidden = false; return; }
+  const tk = (GM.tk = (GM.tk || 0) + 1);
+  if (!THREE) {
+    ov.innerHTML = '<div class="ovc"><span class="k2" style="margin:0">Cargando el motor 3D…</span></div>';
+    try { await loadThree(); } catch (e) { document.getElementById('nogl').hidden = false; ov.hidden = true; return; }
+    if (tk !== GM.tk) return;
+  }
+  ov.innerHTML = startScreen();
   try { GM.eng = ({ enrutador: gRouter, migracion: gIsland, guardia: gOncall, terminal: gTerminal })[GM.id](cv); } catch (e) { console.error(e); document.getElementById('nogl').hidden = false; }
 }
 function endScreen(score, lines, share, review) {
-  GM.running = false;
+  GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]);
   const rec = setBest(GM.id, score);
   const ov = document.getElementById('ov'); if (!ov) return;
   const learned = GM.sessNew ? `<p class="lrn">Viste ${GM.sessNew} ${GM.sessNew === 1 ? 'advertencia nueva' : 'advertencias nuevas'} · ${progStats().dom} dominadas en total</p>` : '';
@@ -284,10 +321,21 @@ function whyCard(g, ok) {
 }
 function whyHTML() { const w = GM.why; return w && w.g ? whyCard(w.g, w.ok) : ''; }
 function progStats() { const per = mastery(memGet(), G, K); return { per, dom: per.reduce((a, r) => a + r.mastered, 0), bad: per.reduce((a, r) => a + r.review, 0) }; }
+/* Pausa: congela la simulación (los timers de los juegos corren con el dt del motor). */
+function showPauseBtn(on) { const b = document.getElementById('gpause'); if (b) b.hidden = !on; }
+function setPause(on) {
+  const E = GM.eng; if (!E) return; if (on && !GM.running) return;
+  E.paused = on; if (GM.A) GM.A.keys = {};
+  const ov = document.getElementById('ov'); if (!ov) return;
+  if (on) { ov.innerHTML = `<div class="ovc"><span class="k2" style="margin:0">Pausa</span><h2>${esc(GAMES.find((x) => x[0] === GM.id)[1])}</h2><button type="button" class="btn pri" data-gresume>${ic('flash')}Seguir</button></div>`; ov.hidden = false; const b = ov.querySelector('[data-gresume]'); if (b) b.focus({ preventScroll: true }); }
+  else if (GM.running) ov.hidden = true;
+}
+addEventListener('keydown', (e) => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && GM.running && GM.eng && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); setPause(!GM.eng.paused); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && GM.running) setPause(true); });
 const SFX = (() => {
   let ac = null;
   const beep = (f, d, type, v, f2) => { if (!store.get('sfx', true)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v || 0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} };
-  return { pick: () => beep(620, 0.08, 'triangle', 0.06), jump: () => beep(380, 0.12, 'square', 0.025, 720), ok: () => { beep(660, 0.09, 'triangle'); setTimeout(() => beep(990, 0.14, 'triangle'), 80); }, no: () => beep(200, 0.28, 'sawtooth', 0.04, 110), lvl: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.13, 'triangle', 0.06), i * 90)), coin: () => beep(1180, 0.07, 'square', 0.025, 1560) };
+  return { pick: () => beep(620, 0.08, 'triangle', 0.06), jump: () => beep(380, 0.12, 'square', 0.025, 720), ok: () => { vibrate(15); beep(660, 0.09, 'triangle'); setTimeout(() => beep(990, 0.14, 'triangle'), 80); }, no: () => { vibrate(70); beep(200, 0.28, 'sawtooth', 0.04, 110); }, lvl: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.13, 'triangle', 0.06), i * 90)), coin: () => beep(1180, 0.07, 'square', 0.025, 1560) };
 })();
 const CLOUD_HEX = (k) => '#' + HX[k].toString(16).padStart(6, '0');
 function lifeStr(n) { return '♥'.repeat(Math.max(0, n)) + '♡'.repeat(Math.max(0, 3 - n)); }
@@ -301,7 +349,7 @@ function pickG(used) {
 function warmWorld(E, o) {
   const { sc } = E; o = o || {};
   sc.add(new THREE.HemisphereLight(o.sky || 0xffd6b0, o.ground || 0x2a2140, o.hemi == null ? 0.5 : o.hemi));
-  const sun = new THREE.DirectionalLight(o.sun || 0xffc48a, o.sunI == null ? 1.5 : o.sunI); sun.position.set(-10, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, far: 60 }); sc.add(sun);
+  const sun = new THREE.DirectionalLight(o.sun || 0xffc48a, o.sunI == null ? 1.5 : o.sunI); sun.position.set(-10, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(LOW() ? 1024 : 2048, LOW() ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, far: 60 }); sc.add(sun);
   return sun;
 }
 
@@ -538,7 +586,8 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.game) { e.stopImmediatePropagation(); if (d.game === GM.id && !GM.running) return; GM.id = d.game; store.set('game3d', d.game); document.querySelectorAll('.gcard').forEach((c) => { const on = c.dataset.game === d.game; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }); mountGame(); return; }
   if (d.gsfx != null) { e.stopImmediatePropagation(); const v = !store.get('sfx', true); store.set('sfx', v); t.setAttribute('aria-pressed', String(v)); t.textContent = v ? 'Sonido: sí' : 'Sonido: no'; if (v) SFX.ok(); return; }
-  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; document.getElementById('ov').hidden = true; GM.eng.start(); const s = document.getElementById('stage3'); if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
+  if (d.gpause != null || d.gresume != null) { e.stopImmediatePropagation(); setPause(d.gpause != null); return; }
+  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; GM.eng.start(); const s = document.getElementById('stage3'); if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
   if (d.gshare != null) { e.stopImmediatePropagation(); return copy(d.gshare, 'Resultado copiado'); }
 }, true);
 
@@ -594,5 +643,9 @@ document.addEventListener('click', (e) => {
 export function initPlay(data) {
   G = data.g; D = { caps: data.caps }; CAPS = Object.fromEntries(data.caps.map((c) => [c.id, c])); AB = data.base; NAMES = data.names;
   document.querySelectorAll('.gcard').forEach((c) => { const on = c.dataset.game === GM.id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); const em = c.querySelector('em'); if (em) em.textContent = best(c.dataset.game) ? 'Récord: ' + best(c.dataset.game).toLocaleString('es-AR') : 'Sin jugar'; });
-  renderLearning(); renderDaily(); mountGame();
+  window.__play = GM; // gancho de lectura para las pruebas end-to-end
+  renderLearning(); renderDaily();
+  const st = document.getElementById('stage3');
+  if (st && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); mountGame(); } }, { rootMargin: '400px' }); io.observe(st); }
+  else mountGame();
 }

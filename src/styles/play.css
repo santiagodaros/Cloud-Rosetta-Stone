@@ -149,3 +149,6 @@
 .play .ov:not([hidden]) ~ .tpad{display:none}
 @media (max-width:560px){.play .ovc{gap:10px}.play .ovc p{font-size:13.5px;line-height:1.45}.play .ovc h2{font-size:19px}.play .ovc .big{font-size:48px}}
 .play .ov{background:radial-gradient(80% 80% at 50% 50%,rgba(0,0,0,.62),rgba(0,0,0,.8))}
+.play .pbtn{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(255,255,255,.45);background:rgba(0,0,0,.45);color:#fff;cursor:pointer}
+.play .pbtn[hidden]{display:none}
+.play .ov{z-index:4}

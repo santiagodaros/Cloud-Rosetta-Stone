@@ -2,13 +2,13 @@
   "$comment": "Assets 3D de terceros para los juegos (F4-23). Créditos y licencias en docs/ASSETS.md.",
   "hdri": {
     "fireplace": {
-      "file": "hdri/fireplace_1k.hdr",
+      "file": "hdri/fireplace_256.hdr",
       "source": "https://polyhaven.com/a/fireplace",
       "license": "CC0-1.0",
       "use": "Iluminación cálida de interior (Terminal)"
     },
     "kloppenheim_06_puresky": {
-      "file": "hdri/kloppenheim_06_puresky_1k.hdr",
+      "file": "hdri/kloppenheim_06_puresky_512.hdr",
       "source": "https://polyhaven.com/a/kloppenheim_06_puresky",
       "license": "CC0-1.0",
       "use": "Cielo de atardecer (Migración)"
@@ -17,9 +17,9 @@
   "textures": {
     "wood_table_001": {
       "maps": {
-        "diff": "textures/wood_table_001_diff_1k.jpg",
-        "normal": "textures/wood_table_001_nor_gl_1k.jpg",
-        "rough": "textures/wood_table_001_rough_1k.jpg"
+        "diff": "textures/wood_table_001_diff_512.jpg",
+        "normal": "textures/wood_table_001_nor_gl_512.jpg",
+        "rough": "textures/wood_table_001_rough_512.jpg"
       },
       "source": "https://polyhaven.com/a/wood_table_001",
       "license": "CC0-1.0",
@@ -27,9 +27,9 @@
     },
     "metal_plate": {
       "maps": {
-        "diff": "textures/metal_plate_diff_1k.jpg",
-        "normal": "textures/metal_plate_nor_gl_1k.jpg",
-        "rough": "textures/metal_plate_rough_1k.jpg"
+        "diff": "textures/metal_plate_diff_512.jpg",
+        "normal": "textures/metal_plate_nor_gl_512.jpg",
+        "rough": "textures/metal_plate_rough_512.jpg"
       },
       "source": "https://polyhaven.com/a/metal_plate",
       "license": "CC0-1.0",
