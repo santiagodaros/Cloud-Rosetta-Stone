@@ -1,0 +1,29 @@
+---
+import { BRAND } from '../../../lib/brand.ts';
+import Base from '../../../layouts/Base.astro';
+import { LOCALES, PROVIDER_META, ui, type Locale } from '../../../lib/i18n.ts';
+import { guideHref } from '../../../lib/paths.ts';
+import { PROVIDERS } from '../../../lib/schema.ts';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const s = ui(lang);
+---
+
+<Base lang={lang} title={`${s.guideIndexTitle} — ${BRAND.name}`} description={s.guideIndexIntro} altPath="guide/">
+  <h1 class="lc-h1">{s.guideIndexTitle}</h1>
+  <p class="lc-lead">{s.guideIndexIntro}</p>
+  <div class="grid gap-3 sm:grid-cols-3">
+    {
+      PROVIDERS.map((p) => (
+        <a class="flex min-h-24 flex-col justify-between rounded-xl border border-line bg-surface p-4 text-fg no-underline hover:bg-surface-2" style={`border-top: 4px solid ${PROVIDER_META[p].color}`} href={guideHref(lang, p)}>
+          <span class="text-xl font-semibold">{s.guideFrom.replace('{cloud}', PROVIDER_META[p].short)}</span>
+          <span class="text-sm text-muted">→ {PROVIDERS.filter((x) => x !== p).map((x) => PROVIDER_META[x].short).join(' · ')}</span>
+        </a>
+      ))
+    }
+  </div>
+</Base>

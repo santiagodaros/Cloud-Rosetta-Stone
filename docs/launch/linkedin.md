@@ -63,11 +63,11 @@ Lo estoy convirtiendo en una herramienta abierta: cada patrón comparado en las 
 ### Variante A — por qué lo hice
 
 ```text
-Lancé Letra Chica: la letra chica del multicloud.
+Lancé Nube a Nube: la letra chica del multicloud.
 
 Trabajo todos los días con Azure y cada vez que tengo que diseñar algo en AWS o GCP pasa lo mismo: la tabla de equivalencias me dice qué servicio usar, pero no qué se rompe cuando traduzco la arquitectura.
 
-Letra Chica compara patrones completos, no servicios sueltos:
+Nube a Nube compara patrones completos, no servicios sueltos:
 
 🔹 Web API privada Zero Trust con PostgreSQL sin contraseñas
 🔹 Worker asíncrono que escala a cero, con dead-letter
@@ -89,7 +89,7 @@ Link en el primer comentario.
 ### Variante B — qué tiene
 
 ```text
-Lancé Letra Chica, una herramienta abierta para traducir arquitecturas entre Azure, AWS y Google Cloud.
+Lancé Nube a Nube, una herramienta abierta para traducir arquitecturas entre Azure, AWS y Google Cloud.
 
 Lo que tiene hoy:
 → 5 patrones completos comparados en las 3 nubes
@@ -156,7 +156,7 @@ Cada punto tiene su fuente oficial en el link del primer comentario.
 ## Versión en inglés del lanzamiento (opcional, para tu red internacional)
 
 ```text
-I launched Letra Chica ("the fine print" in Spanish): an open tool that translates architecture patterns across Azure, AWS and Google Cloud.
+I launched Nube a Nube ("the fine print" in Spanish): an open tool that translates architecture patterns across Azure, AWS and Google Cloud.
 
 Not a service-equivalence table. Full patterns, compared side by side: diagram, what implements each role, cost model, and the fine print, meaning 74 documented differences, each with an official source and a verification date. Plus Terraform that passes validate, mock-provider tests, tflint and checkov on every change.
 

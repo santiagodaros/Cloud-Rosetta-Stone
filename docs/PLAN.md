@@ -1,4 +1,4 @@
-# Letra Chica — Plan de producto y ejecución
+# Nube a Nube — Plan de producto y ejecución
 
 > Plan vivo. Se actualiza al cerrar cada fase. Base: [`ANALISIS-END-TO-END.md`](./ANALISIS-END-TO-END.md).
 > Última actualización: 2026-10-06 (cierre de Fase 1).
@@ -106,6 +106,7 @@ el repo); el checklist está en [`docs/launch/README.md`](./launch/README.md).
 | ID | Tarea | Estado | Resultado |
 |---|---|---|---|
 | F2-01 | Validar nombre | ✅ | Renombrado a **Letra Chica**: "Cloud Rosetta" colisiona con dos repos de GitHub (uno con el mismo concepto) y la marca "Rosetta Stone". Dominio: a verificar por el mantenedor |
+| F2-01b | Nombre más simple | ✅ | Renombrado a **Nube a Nube** (dic. 2026): dice qué hace (pasar de una nube a otra) sin depender del juego de palabras. En la UI, "letra chica" pasa a "advertencias". Las claves de `localStorage` conservan el prefijo `letra-chica:` para no borrar el progreso guardado. Pendiente del mantenedor: renombrar el repo y el proyecto de Vercel (GitHub redirige los links viejos) |
 | F2-02 | Post de expectativa | ✅ borrador | 2 variantes en `launch/linkedin.md` |
 | F2-03 | Lanzamiento: LinkedIn, Show HN, Reddit | ✅ borrador | `launch/linkedin.md`, `launch/show-hn-y-reddit.md` |
 | F2-04 | Post de letra chica con copy corregido | ✅ borrador | Peek-Lock = at-least-once; 2 variantes |
@@ -201,6 +202,9 @@ Lo que sigue depende de las decisiones de abajo.
 | F4-20 | **Votación del próximo patrón** con reacciones en GitHub Discussions, visible en el sitio | El ranking se lee en build time; la comunidad empuja el roadmap |
 | F4-21 | **Decisión: medir retención** sin romper "sin trackers": Cloudflare Web Analytics (sin cookies, sin perfilado) o solo métricas proxy (suscriptores RSS, tráfico de GitHub, descargas del dataset) | Decide el mantenedor antes de F4-09; si se adopta, actualizar README y D8 |
 | F4-22 ✅ | **Isla interactiva sobre el diagrama ELK**: hover/foco traza rol o conexión; click fija un panel con bindings por nube y gotchas del tramo; recorridos predefinidos (escritura, token, expiración, perímetro); contador de gotchas por rol; equivalentes parciales punteados. En mobile: tap expande el rol inline | Encima del mismo layout de ADR-0003, sin LLM ni dependencia nueva. Requiere schema: `role` opcional por gotcha y `equivalence: full \| partial \| none` por binding (validación cruzada en `content.ts`) |
+| F4-23 ✅ | **Juegos 3D** en `/play/`: Enrutador, Migración, Guardia 3 AM y Terminal, con personaje en tercera persona, objetos para agarrar y llevar, y 3 niveles por juego. Controles táctiles en mobile y modo accesible por botones | Three.js r128 (dependencia `three`, ~700 KB minificado, solo se carga en `/play/`) y assets CC0/MIT en `public/assets/3d/` (ver `docs/ASSETS.md`). Código en `src/scripts/play/games.js`. Interfaz en es/en (`src/scripts/play/strings.js`, con test de paridad). Game feel: sacudón por trauma, hitstop, kick de FOV, puntos flotantes, squash & stretch, coyote time y buffer de salto, y Nubi, la nube que acompaña al personaje y reacciona a aciertos y errores. Música de fondo generativa por juego (Web Audio, sin archivos) que suma capas con cada nivel, y pantalla de Ajustes: volumen de música y efectos, sensibilidad e inversión de cámara, efectos de cámara, vibración y calidad gráfica. Pendiente: comprimir glTF |
+| F4-24 ✅ | **Guía "Vengo de…"** (`/guide/azure/`, `/aws/`, `/gcp/`): las 15 equivalencias del día a día, los conceptos que cambian de base y las 10 trampas que más duelen, con fuente; filtro por nube destino y copia en Markdown | Ranking en `src/lib/guide.ts`: severidad, si compara con la nube de origen y si es del mapa; con dos destinos se alternan. Sin contenido nuevo: todo sale del dataset publicado |
+| F4-25 ✅ | **Capa de aprendizaje**: cada jugada explica el porqué con links a la arquitectura, al diccionario y a la fuente; repaso espaciado (lo fallado vuelve primero); foco en "Mi nube" (prioriza las otras nubes y las advertencias que comparan con la tuya); progreso y medallas por nube (bronce 25%, plata 50%, oro 80%, compartibles); repaso del día de 5 advertencias con racha; "Tu ruta multinube" de 4 pasos en la portada | Lógica pura con tests en `src/lib/learning.ts` y `src/lib/route-client.ts`. Todo en localStorage (prefijo `nube-a-nube:`), sin cuentas ni trackers |
 
 F4-09 a F4-22 apuntan a **uso recurrente**: que el sitio entre en el trabajo diario (PRs, ADRs,
 migraciones), en el estudio (repetición espaciada) y tenga novedades reales (changelog). Ritmo sugerido:

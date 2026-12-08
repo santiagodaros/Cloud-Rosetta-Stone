@@ -59,7 +59,7 @@ WEEKLY.forEach(([patternId, provider, gotchaId], i) => {
     `- Imagen: ${og}`,
     '',
     '```text',
-    `Letra chica de ${NAME[provider]} #${i + 1}: ${gotcha.title.es}`,
+    `Ojo con ${NAME[provider]} #${i + 1}: ${gotcha.title.es}`,
     '',
     gotcha.body.es,
     '',
