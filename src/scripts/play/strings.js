@@ -20,6 +20,11 @@ const es = {
   quality: { auto: 'Automática', high: 'Alta', low: 'Liviana' },
   setNext: 'La calidad gráfica se aplica en la próxima partida.',
   done: 'Listo',
+  starsLabel: (n) => `${n} de 3 estrellas`,
+  nubiOk: ['¡Bien!', '¡Eso!', '¡Crack!', '¡Impecable!'],
+  nubiNo: ['¡Uy!', 'Casi…', '¡Ojo!', 'Leé la tarjeta'],
+  nubiCarry: '¡Llevalo a su lugar!',
+  nubiIdle: { enrutador: 'Seguí la flecha amarilla y apretá E', migracion: 'Agarrá una caja con E', guardia: 'Andá al rack que titila', terminal: 'Agarrá el cristal correcto' },
   noGl: 'Tu navegador no pudo iniciar el 3D. Probá con otro navegador o activá la aceleración por hardware.',
   games: {
     enrutador: ['Enrutador', 'Agarrá los paquetes de la cinta y llevalos al portal de su nube.'],
@@ -189,6 +194,11 @@ const en = {
   quality: { auto: 'Automatic', high: 'High', low: 'Light' },
   setNext: 'Graphics quality applies from the next game.',
   done: 'Done',
+  starsLabel: (n) => `${n} of 3 stars`,
+  nubiOk: ['Nice!', 'Yes!', 'Great!', 'Spot on!'],
+  nubiNo: ['Oops!', 'So close…', 'Careful!', 'Read the card'],
+  nubiCarry: 'Take it to its spot!',
+  nubiIdle: { enrutador: 'Follow the yellow arrow and press E', migracion: 'Grab a crate with E', guardia: 'Go to the blinking rack', terminal: 'Grab the right crystal' },
   noGl: 'Your browser couldn’t start 3D. Try another browser or turn on hardware acceleration.',
   games: {
     enrutador: ['Router', 'Grab the packets off the belt and carry them to their cloud’s portal.'],

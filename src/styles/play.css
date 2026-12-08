@@ -169,3 +169,10 @@
 /* el header es sticky: al llevar el escenario a la vista, que no quede tapado su borde superior */
 .play .stage3{scroll-margin-top:var(--stage-top,132px)}
 .play .ov:has(.sets){background:rgba(8,8,12,.9)}
+
+/* Estrellas del final de partida */
+.play .ovc .stars{display:flex;gap:6px;font-size:34px;line-height:1}
+.play .ovc .stars span{color:rgba(255,255,255,.22)}
+.play .ovc .stars span.on{color:#ffd34d;text-shadow:0 0 14px rgba(255,211,77,.55);animation:starpop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i) * .18s + .15s)}
+@keyframes starpop{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.play .ovc .stars span.on{animation:none}}
