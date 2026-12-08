@@ -1,0 +1,184 @@
+---
+import { BRAND } from '../../../lib/brand.ts';
+import Base from '../../../layouts/Base.astro';
+import { GUIDE_CAPABILITIES, capabilityGotchas, guideMarkdown, primaryService, rankTraps, targetsFor, type GuideStrings } from '../../../lib/guide.ts';
+import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../../lib/i18n.ts';
+import { capabilitiesHref, guideHref, patternHref, practiceHref } from '../../../lib/paths.ts';
+import { PROVIDERS, type Provider } from '../../../lib/schema.ts';
+import { allGotchas, site } from '../../../lib/site.ts';
+
+export function getStaticPaths() {
+  return LOCALES.flatMap((lang) => PROVIDERS.map((from) => ({ params: { lang, from } })));
+}
+
+const lang = Astro.params.lang as Locale;
+const from = Astro.params.from as Provider;
+const s = ui(lang);
+const name = (p: Provider) => PROVIDER_META[p].short;
+const targets = targetsFor(from);
+const capabilities = GUIDE_CAPABILITIES.map((id) => site.capabilities.find((c) => c.id === id)).filter((c) => c !== undefined);
+const concepts = site.concepts;
+const title = s.guideFrom.replace('{cloud}', name(from));
+// Una vista por destino posible: las dos nubes juntas o cada una por separado.
+const views = [{ id: 'both', targets }, ...targets.map((p) => ({ id: p, targets: [p] }))].map((v) => {
+  const traps = rankTraps(allGotchas, from, v.targets);
+  const strings: GuideStrings = {
+    title: `${title} → ${v.targets.map(name).join(' · ')}`,
+    map: s.guideMap.replace('{n}', String(capabilities.length)),
+    base: s.guideBase,
+    traps: s.guideTraps.replace('{n}', String(traps.length)).replace('{cloud}', name(from)),
+    noEquivalent: s.guideNoEquivalent,
+    source: s.guideSource,
+    footer: s.guideFooter,
+  };
+  return { ...v, traps, md: guideMarkdown({ from, targets: v.targets, lang, capabilities, concepts, traps }, strings) };
+});
+const hot = (sev: string) => sev === 'security' || sev === 'iam';
+const chip = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm hover:bg-surface-2 aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:text-bg';
+---
+
+<Base lang={lang} title={`${title} — ${BRAND.name}`} description={s.guideIntro.replace('{cloud}', name(from)).replace('{targets}', targets.map(name).join(lang === 'es' ? ' y ' : ' and '))} altPath={`guide/${from}/`}>
+  <h1 class="lc-h1">{title}</h1>
+  <p class="lc-lead">{s.guideIntro.replace('{cloud}', name(from)).replace('{targets}', targets.map(name).join(lang === 'es' ? ' y ' : ' and '))}</p>
+
+  <nav class="mb-4 flex flex-wrap gap-2" aria-label={s.guideNav}>
+    {
+      PROVIDERS.map((p) => (
+        <a class:list={[chip, 'no-underline', { 'border-fg font-semibold': p === from }]} href={guideHref(lang, p)} aria-current={p === from ? 'page' : undefined}>
+          <span class="inline-block size-2 rounded-sm" style={`background: ${PROVIDER_META[p].color}`} />
+          {s.guideFrom.replace('{cloud}', name(p))}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div id="guide" class="flex flex-col gap-10" data-pagefind-body>
+    <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
+      <span>{s.guideGoingTo}</span>
+      {views.map((v) => (
+        <button type="button" class={chip} data-view={v.id} aria-pressed={v.id === 'both' ? 'true' : 'false'}>
+          {v.id === 'both' ? s.guideBoth : name(v.id as Provider)}
+        </button>
+      ))}
+      <button type="button" class:list={[chip, 'ml-auto']} id="guide-copy" data-done={s.copiedMarkdown}>{s.guideCopy}</button>
+      {views.map((v) => <script type="text/markdown" data-md={v.id} set:html={v.md.replace(/</g, '\\u003c')} />)}
+    </div>
+
+    <section aria-labelledby="g-map">
+      <h2 id="g-map" class="mb-3 text-xl font-semibold">{s.guideMap.replace('{n}', String(capabilities.length))}</h2>
+      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          capabilities.map((c) => {
+            const n = capabilityGotchas(allGotchas, c.id, targets).length;
+            const own = primaryService(c, from, lang);
+            return (
+              <a class="relative flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3 text-fg no-underline hover:bg-surface-2" href={`${capabilitiesHref(lang)}#${c.id}`} title={t(c.name, lang)}>
+                <span class="border-l-[3px] pl-2 font-semibold" style={`border-color: ${PROVIDER_META[from].color}`}>{own ?? s.guideNoService}</span>
+                {targets.map((p) => (
+                  <span class="flex items-center gap-2 text-sm text-muted" data-target={p}>
+                    <span class="inline-block size-2 rounded-sm" style={`background: ${PROVIDER_META[p].color}`} />
+                    {primaryService(c, p, lang) ?? <em class="text-warn not-italic">{s.guideNoEquivalent}</em>}
+                  </span>
+                ))}
+                {n > 0 && <span class="absolute top-3 right-3 text-xs text-warn" title={s.guideWarnings.replace('{n}', String(n))}>⚠ {n}</span>}
+              </a>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="g-base">
+      <h2 id="g-base" class="mb-3 text-xl font-semibold">{s.guideBase}</h2>
+      <div class="grid gap-2 md:grid-cols-2">
+        {
+          concepts.map((c) => (
+            <details class="rounded-xl border border-line bg-surface p-3">
+              <summary class="cursor-pointer list-none">
+                <b class="font-semibold">{t(c.name, lang)}</b>
+                <span class="mt-1 flex flex-col gap-0.5 text-sm text-muted">
+                  {[from, ...targets].map((p) => (
+                    <span class="flex items-center gap-2" data-target={p === from ? undefined : p}>
+                      <span class="inline-block size-2 rounded-sm" style={`background: ${PROVIDER_META[p].color}`} />
+                      {c.providers[p].terms.slice(0, 2).map((x) => t(x.term, lang)).join(' · ')}
+                    </span>
+                  ))}
+                </span>
+              </summary>
+              <div class="mt-3 flex flex-col gap-2 border-t border-line pt-3 text-sm text-muted">
+                {[from, ...targets].map((p) => (
+                  <p data-target={p === from ? undefined : p}><b class="text-fg">{name(p)}:</b> {t(c.providers[p].explanation, lang)}</p>
+                ))}
+                {c.caveats[0] && <p class="text-fg">⚠ {t(c.caveats[0].text, lang)}</p>}
+              </div>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    {
+      views.map((v) => (
+        <section aria-labelledby={`g-traps-${v.id}`} data-traps={v.id} hidden={v.id !== 'both'}>
+          <h2 id={`g-traps-${v.id}`} class="mb-1 text-xl font-semibold">{s.guideTraps.replace('{n}', String(v.traps.length)).replace('{cloud}', name(from))}</h2>
+          <p class="mb-3 text-sm text-muted">{s.guideRanking.replace('{cloud}', name(from))}</p>
+          <ol class="flex flex-col gap-2">
+            {v.traps.map((x, i) => {
+              const own = x.capability ? site.capabilities.find((c) => c.id === x.capability) : undefined;
+              const ownName = own ? primaryService(own, from, lang) : undefined;
+              return (
+                <li>
+                  <details class="rounded-xl border border-line bg-surface p-3">
+                    <summary class="grid cursor-pointer list-none grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3">
+                      <span class="font-mono text-sm text-muted">{i + 1}</span>
+                      <span class="font-medium">{t(x.gotcha.title, lang)}</span>
+                      <span class:list={['rounded-full border px-2 text-xs whitespace-nowrap', hot(x.gotcha.severity) ? 'border-bad text-fg' : 'border-line text-muted']}>
+                        {name(x.provider)} · {s.severity[x.gotcha.severity]}
+                      </span>
+                    </summary>
+                    <div class="mt-3 flex flex-col gap-2 border-t border-line pt-3 text-sm text-muted">
+                      <p>{t(x.gotcha.body, lang)}</p>
+                      <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                        {ownName && <span>{s.guideYouUsed.replace('{cloud}', name(from))} <b class="text-fg">{ownName}</b></span>}
+                        <a href={`${patternHref(lang, x.pattern.id, 'all')}#${x.anchor}`}>{t(x.pattern.title, lang)}</a>
+                        <a href={x.gotcha.sources[0]} target="_blank" rel="noopener">{s.guideSource} →</a>
+                      </p>
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))
+    }
+
+    <p><a class={chip + ' no-underline'} href={practiceHref(lang)}>{s.guidePractice} →</a></p>
+  </div>
+</Base>
+
+<script>
+  const root = document.getElementById('guide');
+  if (root) {
+    const buttons = root.querySelectorAll<HTMLButtonElement>('[data-view]');
+    const show = (view: string) => {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+      root.querySelectorAll<HTMLElement>('[data-traps]').forEach((el) => (el.hidden = el.dataset.traps !== view));
+      root.querySelectorAll<HTMLElement>('[data-target]').forEach((el) => (el.hidden = view !== 'both' && el.dataset.target !== view));
+      root.dataset.current = view;
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.view ?? 'both')));
+    const copy = document.getElementById('guide-copy') as HTMLButtonElement | null;
+    copy?.addEventListener('click', async () => {
+      const md = root.querySelector<HTMLScriptElement>(`[data-md="${root.dataset.current ?? 'both'}"]`)?.textContent ?? '';
+      const label = copy.textContent;
+      try {
+        await navigator.clipboard.writeText(md.replace(/\\u003c/g, '<'));
+        copy.textContent = `✓ ${copy.dataset.done}`;
+        setTimeout(() => (copy.textContent = label), 1500);
+      } catch {
+        /* Sin permiso de portapapeles: no hay nada útil que hacer. */
+      }
+    });
+  }
+</script>
