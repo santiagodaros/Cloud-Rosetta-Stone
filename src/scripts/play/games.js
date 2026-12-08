@@ -45,8 +45,9 @@ const store = {
   set(k, v) { try { localStorage.setItem('nube-a-nube:' + k, JSON.stringify(v)); } catch (e) {} },
 };
 /* Ajustes del jugador. `sound` es el interruptor general de siempre (clave 'sfx'). */
-const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto' };
-const set = () => Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) });
+const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null };
+const set = () => { const s = Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) }); if (s.autocam == null) s.autocam = matchMedia('(pointer: coarse)').matches; return s; };
+/* autocam: por defecto, prendida en pantallas táctiles (donde girar la cámara arrastrando es incómodo). */
 /** Sacudón, hitstop, FOV y puntos flotantes: se apagan con reduced motion o desde Ajustes. */
 const fxOn = () => !RM() && set().fx;
 const ICONS = {
@@ -351,6 +352,7 @@ function makeAvatar(E, cv, o) {
   const nubi = makeNubi(E); A.react = nubi.react; A.say = nubi.say;
   if (o.flashlight) { const fl = new THREE.SpotLight(0xfff2d6, 0, 14, 0.5, 0.5, 1.2); fl.position.set(0, 1.4, 0); const tg = new THREE.Object3D(); tg.position.set(0, 0.6, 3); player.add(fl); player.add(tg); fl.target = tg; A.flash = fl; }
   const inside = (c, x, z) => (c.t === 'cyl' ? Math.hypot(x - c.x, z - c.z) <= c.r : Math.abs(x - c.x) <= c.hw && Math.abs(z - c.z) <= c.hd);
+  A.autocam = set().autocam;
   A.spawn = (v) => { A.pos.copy(v || o.start); A.vel.set(0, 0, 0); A.ground = null; A.lastScore = null; A.idleAt = null; };
   A.dist = (obj) => Math.hypot(obj.position.x - A.pos.x, obj.position.z - A.pos.z);
   A.nearest = (list, r) => { let best = null, bd = r; list.forEach((x) => { const p = x.position || x.pos; const d = Math.hypot(p.x - A.pos.x, p.z - A.pos.z); if (d < bd && Math.abs(p.y - A.pos.y) < 2.4) { bd = d; best = x; } }); return best; };
@@ -375,7 +377,7 @@ function makeAvatar(E, cv, o) {
       const kz = (A.keys.KeyW || A.keys.ArrowUp ? 1 : 0) - (A.keys.KeyS || A.keys.ArrowDown ? 1 : 0) + A.joy.y;
       fwd.set(Math.cos(A.yaw), 0, Math.sin(A.yaw)); right.crossVectors(fwd, up);
       mv.set(0, 0, 0).addScaledVector(fwd, kz).addScaledVector(right, kx); const mag = Math.min(1, mv.length());
-      if (mag > 0.05) { mv.normalize(); A.vel.x = mv.x * o.speed * mag; A.vel.z = mv.z * o.speed * mag; let d = Math.atan2(mv.x, mv.z) - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d * Math.min(1, dt * 12); }
+      if (mag > 0.05) { mv.normalize(); A.vel.x = mv.x * o.speed * mag; A.vel.z = mv.z * o.speed * mag; if (!drag && kz > -0.2 && A.autocam) { let dy = Math.atan2(mv.z, mv.x) - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); A.yaw += dy * Math.min(1, dt * 1.4) * mag; } let d = Math.atan2(mv.x, mv.z) - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d * Math.min(1, dt * 12); }
       else { A.vel.x *= Math.max(0, 1 - dt * 12); A.vel.z *= Math.max(0, 1 - dt * 12); }
       if (A.jumpQ) A.jbuf = 0.12; A.jumpQ = false; A.jbuf = (A.jbuf || 0) - dt; A.coy = A.ground ? 0.1 : (A.coy || 0) - dt;
       if (A.jbuf > 0 && A.coy > 0) { A.vel.y = o.jump; A.ground = null; A.jbuf = 0; A.coy = 0; A.jumps = (A.jumps || 0) + 1; SFX.jump(); if (!RM()) player.scale.set(0.84, 1.2, 0.84); }
@@ -418,7 +420,7 @@ function makeAvatar(E, cv, o) {
   joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(jid); e.stopPropagation(); });
   joy.addEventListener('pointermove', (e) => { if (e.pointerId !== jid) return; const b = joy.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } A.joy.x = x; A.joy.y = -y; knob.style.transform = `translate(${x * 26}px,${y * 26}px)`; });
   const jend = () => { jid = null; A.joy.x = 0; A.joy.y = 0; knob.style.transform = ''; }; joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
-  A.banner = (title, sub) => new Promise((res) => { AU.music.level(GM.L && GM.L.level ? GM.L.level : 0); const b = document.getElementById('lvlb'); if (!b) return res(); SFX.lvl(); b.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); live(title + (sub ? '. ' + sub : '')); setTimeout(() => { b.hidden = true; res(); }, RM() ? 600 : 2000); });
+  A.banner = (title, sub) => new Promise((res) => { AU.music.level(GM.L && GM.L.level ? GM.L.level : 0); if (GM.L && GM.L.level > 0) { burst(E, new THREE.Vector3(A.pos.x, A.pos.y + 1.2, A.pos.z), 0xffd34d, 70); A.say(S.nubiLevel, 1900); } const b = document.getElementById('lvlb'); if (!b) return res(); SFX.lvl(); b.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); live(title + (sub ? '. ' + sub : '')); setTimeout(() => { b.hidden = true; res(); }, RM() ? 600 : 2000); });
   A.dispose = () => { removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); document.removeEventListener('click', onClick, true); pad.remove(); };
   return A;
 }
@@ -518,7 +520,7 @@ function settingsHTML() {
   const sw = (k, label) => `<label class="sw"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><span>${label}</span></label>`;
   return `<div class="ovc sets" role="dialog" aria-modal="true" aria-labelledby="sets-h"><h2 id="sets-h">${S.settings}</h2><div class="srows">
     ${sw('sound', S.setSound)}${rg('music', S.setMusic, pct(s.music), 0, 100)}${rg('sfx', S.setSfx, pct(s.sfx), 0, 100)}
-    ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('invert', S.setInvert)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
+    ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('autocam', S.setAutocam)}${sw('invert', S.setInvert)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
     <label class="rg"><span>${S.setQuality}</span><select data-set="quality">${['auto', 'high', 'low'].map((q) => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${S.quality[q]}</option>`).join('')}</select></label>
     </div>${GM.running ? `<p class="k2">${S.setNext}</p>` : ''}<button type="button" class="btn" data-tutreset>${S.tutReplay}</button><button type="button" class="btn pri" data-gsetclose>${ic('tick')}${S.done}</button></div>`;
 }
@@ -538,7 +540,7 @@ const onSet = (e) => {
   const el = e.target.closest && e.target.closest('[data-set]'); if (!el) return; const k = el.dataset.set;
   if (k === 'sound') { store.set('sfx', el.checked); renderLearning(); }
   else { const all = store.get('settings', {}); all[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? (+el.value) / 100 : el.value; store.set('settings', all); }
-  AU.apply(); if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
+  AU.apply(); if (k === 'autocam' && GM.A) GM.A.autocam = el.checked; if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
 };
 document.addEventListener('input', onSet); document.addEventListener('change', onSet);
 const AU = makeAudio(set);
