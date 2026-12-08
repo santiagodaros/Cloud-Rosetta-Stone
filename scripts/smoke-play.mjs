@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 
 const PORT = Number(process.env.SMOKE_PORT || 4329);
 const BASE = `http://localhost:${PORT}`;
-const GAMES = ['enrutador', 'migracion', 'guardia', 'terminal'];
+const GAMES = (process.env.SMOKE_GAMES || 'enrutador,migracion,guardia,terminal').split(',');
 const RUNS = [
   { lang: 'es', viewport: { width: 1100, height: 760 }, mobile: false },
   { lang: 'en', viewport: { width: 390, height: 844 }, mobile: true },
@@ -39,7 +39,7 @@ try {
     executablePath: process.env.PW_CHROMIUM || undefined,
     args: ['--use-gl=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
-  for (const run of RUNS) {
+  for (const run of RUNS.filter((r) => !process.env.SMOKE_LANGS || process.env.SMOKE_LANGS.split(',').includes(r.lang))) {
     const ctx = await browser.newContext({ viewport: run.viewport, hasTouch: run.mobile, isMobile: run.mobile });
     const p = await ctx.newPage();
     const tag = (g) => `[${run.lang} ${run.viewport.width}px ${g}]`;
@@ -52,6 +52,7 @@ try {
     await p.goto(`${BASE}/${run.lang}/play/`, { waitUntil: 'load' });
     for (const g of GAMES) {
       cur = g;
+      const n0 = fails.length;
       const check = (ok, msg) => { if (!ok) fails.push(`${tag(g)} ${msg}`); return ok; };
       await p.evaluate(() => document.getElementById('stage3').scrollIntoView({ block: 'start' }));
       await p.click(`[data-game="${g}"]`);
@@ -61,26 +62,29 @@ try {
       try { await p.waitForFunction(() => window.__play && window.__play.A && window.__play.running && window.__play.A.enabled, null, { timeout: 30000 }); } catch { check(false, 'la partida no arrancó'); continue; }
       check(await p.$('.coach'), 'no apareció el tutorial la primera vez');
 
-      // El loop corre: el personaje se mueve con el joystick.
-      const p0 = await p.evaluate(() => [__play.A.pos.x, __play.A.pos.z]);
-      await p.evaluate(() => { __play.A.joy.x = 0.7; __play.A.joy.y = 0.7; });
-      await sleep(1500);
-      await p.evaluate(() => { __play.A.joy.x = 0; __play.A.joy.y = 0; });
-      const p1 = await p.evaluate(() => [__play.A.pos.x, __play.A.pos.z]);
-      check(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.3, `el personaje no se movió (${p0} → ${p1})`);
+      // Se espera por condiciones (no por tiempos fijos): en los runners de CI el WebGL por
+      // software da pocos cuadros por segundo.
+      const until = (fn, arg, ms) => p.waitForFunction(fn, arg, { timeout: ms, polling: 200 }).then(() => true, () => false);
 
-      // Acción accesible: agarrar algo.
-      await p.evaluate(() => { const d = document.querySelector('details.quick'); if (d) d.open = true; });
-      if (check(await p.$('[data-quick]:not([disabled])'), 'no hay acciones accesibles')) {
-        const r0 = await p.evaluate(() => [!!__play.A.carry, __play.reacts || 0]);
-        // El HUD se vuelve a dibujar seguido: se busca y se clickea el botón en el mismo tick.
-        await p.evaluate(() => document.querySelector('[data-quick]:not([disabled])').click());
-        await sleep(600);
-        const r1 = await p.evaluate(() => [!!__play.A.carry, __play.reacts || 0]);
-        check(r1[0] !== r0[0] || r1[1] !== r0[1], 'la acción accesible no cambió nada');
+      // El loop corre: el personaje se mueve con el joystick (se re-aplica en cada sondeo).
+      const p0 = await p.evaluate(() => [__play.A.pos.x, __play.A.pos.z]);
+      const moved = await until(([x, z]) => { const A = __play.A; A.joy.x = 0.7; A.joy.y = 0.7; return Math.hypot(A.pos.x - x, A.pos.z - z) > 0.3; }, p0, 15000);
+      await p.evaluate(() => { __play.A.joy.x = 0; __play.A.joy.y = 0; });
+      check(moved, `el personaje no se movió (${p0} → ${await p.evaluate(() => [__play.A.pos.x, __play.A.pos.z])})`);
+
+      // Acción accesible: agarrar algo (en algunos juegos hay que esperar a que aparezca algo para agarrar).
+      const hasQuick = await until(() => { const d = document.querySelector('details.quick'); if (d) d.open = true; return !!document.querySelector('[data-quick]:not([disabled])'); }, null, 20000);
+      if (check(hasQuick, 'no hay acciones accesibles')) {
+        const acted = await until(() => {
+          const A = __play.A, L = __play.L || {}, st = JSON.stringify([!!A.carry, __play.reacts || 0, L.score, L.msg]);
+          if (window.__smoke0 == null) { window.__smoke0 = st; const b = document.querySelector('[data-quick]:not([disabled])'); window.__smokeBtn = b ? b.textContent : '(sin botón)'; if (b) b.click(); return false; }
+          return st !== window.__smoke0;
+        }, null, 10000);
+        const info = await p.evaluate(() => { const r = [window.__smokeBtn, window.__smoke0]; window.__smoke0 = null; return r.join(' · '); });
+        check(acted, `la acción accesible no cambió nada (${info})`);
       }
       await p.click('[data-tutskip]').catch(() => {});
-      console.log(`${tag(g)} ok`);
+      console.log(`${tag(g)} ${fails.length === n0 ? 'ok' : 'FALLÓ'}`);
     }
     await ctx.close();
   }
