@@ -87,6 +87,16 @@ try {
       await p.click('[data-tutskip]').catch(() => {});
       console.log(`${tag(g)} ${fails.length === n0 ? 'ok' : 'FALLÓ'}`);
     }
+    // Gira multinube: desde la pantalla de inicio arranca el primer juego en modo gira.
+    cur = 'gira';
+    const nt = fails.length;
+    await p.click(`[data-game="${GAMES.at(-1)}"]`);
+    try {
+      await p.waitForSelector('#ov [data-gtour]', { timeout: 30000 });
+      await p.click('#ov [data-gtour]');
+      await p.waitForFunction((g0) => __play.tour && __play.running && __play.id === g0 && __play.A && __play.A.enabled, 'enrutador', { timeout: 30000, polling: 200 });
+    } catch { fails.push(`${tag('gira')} la gira no arrancó en enrutador`); }
+    console.log(`${tag('gira')} ${fails.length === nt ? 'ok' : 'FALLÓ'}`);
     await ctx.close();
   }
 } catch (e) {
