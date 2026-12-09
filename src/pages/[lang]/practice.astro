@@ -106,8 +106,9 @@ const providers = PROVIDERS.map((p) => ({ id: p, name: PROVIDER_META[p].short, c
       <div class="grid grid-cols-3 gap-2">
         {
           providers.map((p, i) => (
-            <button type="button" data-guess={p.id} class="guess min-h-11 rounded-lg border-2 bg-surface font-semibold" style={`border-color: ${p.color}; color: ${p.color}`}>
-              <span class="mr-1 text-xs text-muted">{i + 1}</span>
+            <button type="button" data-guess={p.id} class="guess" style={`--pc: ${p.color}`}>
+              <span class="guess-n" aria-hidden="true">{i + 1}</span>
+              <span class="guess-dot" aria-hidden="true"></span>
               {p.name}
             </button>
           ))
@@ -503,5 +504,38 @@ const providers = PROVIDERS.map((p) => ({ id: p, name: PROVIDER_META[p].short, c
       position: static;
       max-width: 48rem;
     }
+  }
+  /* Respuestas: un solo estilo de botón secundario; la nube se lee en el punto de color. */
+  .guess {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 120ms var(--ease), border-color 120ms var(--ease), background-color 120ms var(--ease);
+  }
+  .guess:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--c-text) 35%, transparent);
+    background: var(--c-surface-2);
+  }
+  .guess:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+  .guess-n {
+    font-size: 12px;
+    color: var(--c-muted);
+    font-weight: 500;
+  }
+  .guess-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--pc);
   }
 </style>

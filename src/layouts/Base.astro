@@ -69,6 +69,7 @@ const tabs = [
     <link rel="alternate" type="application/atom+xml" title={`${BRAND.name} — ${s.changesTitle}`} href={href(`${lang}/feed.xml`)} />
   </head>
   <body class="min-h-screen">
+    <a class="lc-skip" href="#contenido">{s.skipToContent}</a>
     <header class="lc-top">
       <div class="lc-topin">
         <a href={homeHref(lang)} class="lc-logo">
@@ -168,7 +169,7 @@ const tabs = [
         </div>
       </div>
     </header>
-    <main class="lc-main mx-auto max-w-[1180px] px-4 py-10 sm:px-[22px]">
+    <main id="contenido" tabindex="-1" class="lc-main mx-auto max-w-[1180px] px-4 py-10 sm:px-[22px]">
       <slot />
     </main>
     <footer class="lc-foot">

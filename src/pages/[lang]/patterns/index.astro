@@ -196,8 +196,14 @@ const tags = [...new Set(rows.flatMap((r) => r.tags))].sort();
     font-size: 14px;
     color: var(--c-muted);
   }
+  .pl-sort {
+    min-width: 0;
+    max-width: 100%;
+  }
   .pl-sort select {
-    min-height: 40px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
     padding: 0 10px;
     border-radius: 12px;
     border: 1px solid var(--c-border);

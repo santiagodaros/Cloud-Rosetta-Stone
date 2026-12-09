@@ -14,16 +14,16 @@
   --c-thumb: #ffffff;
   --c-border: rgba(0, 0, 0, 0.1);
   --c-text: #1d1d1f;
-  --c-muted: #636366;
+  --c-muted: #515154;
   --c-accent: #0066cc;
   --c-cta: #0071e3;
   --c-inv-bg: #1d1d1f;
   --c-inv-text: #ffffff;
-  --c-inv-muted: #a1a1a6;
+  --c-inv-muted: #b5b5ba;
   --c-bar: rgba(245, 245, 247, 0.72);
   --c-glow: rgba(0, 113, 227, 0.09);
   --shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-  --lift: 0 26px 50px -22px rgba(0, 0, 0, 0.25);
+  --lift: 0 12px 24px -12px rgba(0, 0, 0, 0.1);
   --c-azure: #0067b8;
   --c-azure-bg: #e8f1fb;
   --c-aws: #a05200;
@@ -40,6 +40,8 @@
   --c-sev-cost: #7d4e00;
   --c-sev-reliability: #99286e;
   --c-sev-operations: #57606a;
+  /* Movimiento: un solo ease sin rebote y tiempos cortos (hover 150 ms, salida 120, press 90). */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light;
 }
 
@@ -190,16 +192,21 @@ h3 {
   color: #fff;
   font-size: 17px;
   text-decoration: none;
-  transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.4, 1), filter 0.2s, box-shadow 0.3s;
+  transition: transform 120ms var(--ease), background-color 120ms var(--ease);
 }
 .lc-btn:hover {
-  filter: brightness(1.1);
-  transform: scale(1.04);
-  box-shadow: 0 10px 26px -10px var(--c-cta);
+  background: color-mix(in srgb, var(--c-cta) 86%, #000);
   color: #fff;
+  transition-duration: 150ms;
+}
+@media (hover: hover) {
+  .lc-btn:hover {
+    transform: translateY(-1px);
+  }
 }
 .lc-btn:active {
-  transform: scale(0.95);
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
 }
 .lc-link {
   display: inline-flex;
@@ -213,10 +220,11 @@ h3 {
 .lc-link i {
   font-style: normal;
   display: inline-flex;
-  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.4, 1);
+  transition: transform 120ms var(--ease);
 }
 .lc-link:hover i {
-  transform: translateX(5px);
+  transform: translateX(3px);
+  transition-duration: 150ms;
 }
 .lc-eyebrow {
   color: var(--c-accent);
@@ -271,7 +279,7 @@ h3 {
   background: var(--c-surface);
   border-radius: 28px;
   box-shadow: var(--shadow);
-  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1), box-shadow 0.5s;
+  transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
 }
 .lc-card::after {
   content: '';
@@ -284,8 +292,9 @@ h3 {
 }
 a.lc-card:hover,
 .lc-card.lift:hover {
-  transform: translateY(-6px) scale(1.01);
+  transform: translateY(-2px);
   box-shadow: var(--lift);
+  transition-duration: 180ms;
 }
 .lc-card:hover::after {
   opacity: 1;
@@ -368,6 +377,7 @@ a.lc-card:hover {
   outline: none;
 }
 .dg-node:focus-visible rect {
+  stroke: var(--c-accent);
   stroke-width: 3;
 }
 .dg-node,
@@ -493,7 +503,7 @@ a.lc-card:hover {
   text-decoration: none;
 }
 .lc-tab:active {
-  transform: scale(0.94);
+  transform: scale(0.985);
 }
 .lc-tab.on {
   background: var(--c-thumb);
@@ -615,7 +625,7 @@ a.lc-card:hover {
 }
 .lc-seg button:active,
 .lc-seg a:active {
-  transform: scale(0.9);
+  transform: scale(0.96);
 }
 .lc-seg svg,
 .lc-iconbtn svg {
@@ -683,6 +693,37 @@ a.lc-card:hover {
   min-height: 28px;
   color: var(--c-muted);
 }
+/* Saltar al contenido: fuera de la vista hasta el primer Tab. */
+.lc-skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--c-text);
+  color: var(--c-bg);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.lc-skip:focus {
+  top: 12px;
+}
+/* En pantallas táctiles o angostas, todo lo que se toca mide al menos 44 px de alto. */
+@media (pointer: coarse), (max-width: 640px) {
+  .lc-foot a,
+  .lc-foot button {
+    min-height: 44px;
+  }
+  .lc-tab {
+    min-height: 44px;
+  }
+  button.lc-chip,
+  a.lc-chip {
+    min-height: 44px;
+  }
+}
 .lc-foot a:hover {
   color: var(--c-text);
 }
@@ -746,4 +787,7 @@ main h3.uppercase {
   width: 0.95em;
   height: 0.95em;
   stroke-width: 2.2;
+}
+#contenido:focus {
+  outline: none;
 }
