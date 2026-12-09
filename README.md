@@ -17,6 +17,8 @@ efímero, o que un `Deny` por `aws:SourceVpce` te deja afuera de tu propio bucke
 
 ![Comparador: Ingesta privada de objetos con TTL, AWS vs Azure](docs/assets/comparador.png)
 
+Hecho y mantenido por [Santiago Da Ros](https://portfolio-santiagodaros.vercel.app), ingeniero de cloud e infraestructura (Azure). Más en [Acerca](https://cloud-rosetta-stone.vercel.app/es/acerca/).
+
 ## Qué hay
 
 - **Comparador lado a lado** (2 o 3 nubes) por patrón: diagrama con la misma topología, implementación por

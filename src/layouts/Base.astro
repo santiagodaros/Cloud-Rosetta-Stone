@@ -3,7 +3,7 @@ import { BRAND } from '../lib/brand.ts';
 import '../styles/global.css';
 import { ui, LOCALES, PROVIDER_META, type Locale } from '../lib/i18n.ts';
 import { PROVIDERS } from '../lib/schema.ts';
-import { adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, patternsHref, playHref, practiceHref } from '../lib/paths.ts';
+import { aboutHref, adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, patternsHref, playHref, practiceHref } from '../lib/paths.ts';
 
 interface Props {
   lang: Locale;
@@ -13,12 +13,18 @@ interface Props {
   altPath?: string;
   /** Path de la imagen OG relativo al sitio (ej. "og/es/home.png"). */
   ogImage?: string;
+  /** Paths completos por idioma (sin base), para páginas con slug distinto en cada idioma. Pisa a altPath. */
+  altPaths?: Partial<Record<Locale, string>>;
+  /** Canonical distinto de la URL actual (path sin base, ej. "es/patterns/x/aws-vs-azure/"). */
+  canonicalPath?: string;
 }
 
-const { lang, title, description, altPath = '', ogImage = `og/${lang}/home.png` } = Astro.props;
+const { lang, title, description, altPath = '', ogImage = `og/${lang}/home.png`, altPaths, canonicalPath } = Astro.props;
+const altFor = (l: Locale) => altPaths?.[l] ?? `${l}/${altPath}`;
+const author = BRAND.author;
 const s = ui(lang);
 const repo = BRAND.repo;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = new URL(canonicalPath ? href(canonicalPath) : Astro.url.pathname, Astro.site);
 const ogImageUrl = new URL(href(ogImage), Astro.site).href;
 // Pestaña activa según la sección de la URL (sin prefijo de idioma).
 const rest = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '').replace(/^\/(es|en)\//, '');
@@ -42,7 +48,8 @@ const tabs = [
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical.href} />
-    {LOCALES.map((l) => <link rel="alternate" hreflang={l} href={new URL(href(`${l}/${altPath}`), Astro.site).href} />)}
+    {LOCALES.map((l) => <link rel="alternate" hreflang={l} href={new URL(href(altFor(l)), Astro.site).href} />)}
+    <meta name="author" content={author.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -159,7 +166,7 @@ const tabs = [
                     l === lang ? (
                       <span class="on" aria-current="page">{l.toUpperCase()}</span>
                     ) : (
-                      <a href={href(`${l}/${altPath}`)} hreflang={l} lang={l}>{l.toUpperCase()}</a>
+                      <a href={href(altFor(l))} hreflang={l} lang={l}>{l.toUpperCase()}</a>
                     ),
                   )
                 }
@@ -177,6 +184,10 @@ const tabs = [
         <div class="flex flex-col gap-2">
           <p class="max-w-xl">{s.disclaimer}</p>
           <p>{s.license}</p>
+          <p>
+            {s.builtBy} <a href={author.portfolio} rel="author">{author.name}</a>
+            {author.linkedin && (<> · <a href={author.linkedin} rel="me noopener">LinkedIn</a></>)}
+          </p>
           <p id="offline-status" aria-live="polite" hidden></p>
         </div>
         <nav class="flex flex-col gap-1.5" aria-label={s.footTools}>
@@ -188,6 +199,7 @@ const tabs = [
         </nav>
         <nav class="flex flex-col gap-1.5" aria-label={s.footProject}>
           <p class="font-semibold text-fg">{s.footProject}</p>
+          <a href={aboutHref(lang)}>{s.aboutNav}</a>
           <a href={href(`${lang}/methodology/`)}>{s.methodology}</a>
           <a href={href(`${lang}/changes/`)}>{s.changesNav}</a>
           <a href={href('api/v1/index.json')}>{s.openData}</a>

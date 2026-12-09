@@ -12,4 +12,10 @@ export const BRAND = {
   repo: 'https://github.com/santiagodaros/Cloud-Rosetta-Stone',
   // URL pública del sitio (Vercel, en la raíz del dominio), sin barra final.
   site: 'https://cloud-rosetta-stone.vercel.app',
+  author: {
+    name: 'Santiago Da Ros',
+    portfolio: 'https://portfolio-santiagodaros.vercel.app',
+    // A completar con el perfil público (https://www.linkedin.com/in/…). Vacío = el link no se muestra.
+    linkedin: '',
+  },
 } as const;
