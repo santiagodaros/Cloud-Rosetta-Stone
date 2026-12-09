@@ -60,11 +60,11 @@ const tabs = [
     <script is:inline>
       // "Mi nube" (F4-09) se aplica antes de pintar para que las notas no parpadeen.
       try {
-        var o = localStorage.getItem('letra-chica:origin');
+        const o = localStorage.getItem('letra-chica:origin');
         if (o === 'azure' || o === 'aws' || o === 'gcp') document.documentElement.dataset.origin = o;
-        var th = localStorage.getItem('letra-chica:theme');
+        const th = localStorage.getItem('letra-chica:theme');
         if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
-      } catch (e) {}
+      } catch { /* localStorage no disponible: se ignora */ }
     </script>
     <link rel="alternate" type="application/atom+xml" title={`${BRAND.name} — ${s.changesTitle}`} href={href(`${lang}/feed.xml`)} />
   </head>
@@ -94,10 +94,10 @@ const tabs = [
           // Pastilla de la pestaña activa: se ubica antes del primer pintado para que la
           // transición entre páginas (view transitions) la deslice de una pestaña a la otra.
           (function () {
-            var nav = document.currentScript.previousElementSibling;
-            var thumb = nav.firstElementChild;
-            var place = function () {
-              var on = nav.querySelector('.lc-tab.on');
+            const nav = document.currentScript.previousElementSibling;
+            const thumb = nav.firstElementChild;
+            const place = function () {
+              const on = nav.querySelector('.lc-tab.on');
               if (!on) return (thumb.style.display = 'none');
               thumb.style.display = '';
               thumb.style.left = on.offsetLeft + 'px';
@@ -108,11 +108,11 @@ const tabs = [
             addEventListener('resize', place);
             if (document.fonts) document.fonts.ready.then(place);
             // En mobile la barra scrollea: que la pestaña activa quede a la vista.
-            var on = nav.querySelector('.lc-tab.on');
+            const on = nav.querySelector('.lc-tab.on');
             if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
             // Degradado en el borde cuando hay más pestañas para deslizar.
-            var edges = function () {
-              var max = nav.scrollWidth - nav.clientWidth;
+            const edges = function () {
+              const max = nav.scrollWidth - nav.clientWidth;
               nav.classList.toggle('fade-l', max > 2 && nav.scrollLeft > 2);
               nav.classList.toggle('fade-r', max > 2 && nav.scrollLeft < max - 2);
             };

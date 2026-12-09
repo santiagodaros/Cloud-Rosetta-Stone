@@ -106,7 +106,7 @@ const searchText = (cap: (typeof caps)[number]) =>
   const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   let cat = '';
   const KEY = 'letra-chica:dict-compact';
-  try { compact.checked = localStorage.getItem(KEY) === '1'; } catch {}
+  try { compact.checked = localStorage.getItem(KEY) === '1'; } catch { /* sin storage/servidor: se ignora */ }
   const apply = () => {
     const term = norm(q.value.trim());
     let n = 0;
@@ -118,7 +118,7 @@ const searchText = (cap: (typeof caps)[number]) =>
     list.classList.toggle('dx-compacted', compact.checked);
   };
   q.addEventListener('input', apply);
-  compact.addEventListener('change', () => { try { localStorage.setItem(KEY, compact.checked ? '1' : '0'); } catch {} apply(); });
+  compact.addEventListener('change', () => { try { localStorage.setItem(KEY, compact.checked ? '1' : '0'); } catch { /* sin storage/servidor: se ignora */ } apply(); });
   for (const b of btns) b.addEventListener('click', () => {
     cat = b.dataset.cat || '';
     for (const x of btns) x.setAttribute('aria-pressed', String(x === b));
