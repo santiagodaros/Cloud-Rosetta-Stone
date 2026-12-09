@@ -3,6 +3,7 @@ import { BRAND } from '../../lib/brand.ts';
 import Base from '../../layouts/Base.astro';
 import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../lib/i18n.ts';
 import { adrHref, capabilitiesHref, decideHref, guideHref, href, migrateHref, patternHref, playHref, practiceHref } from '../../lib/paths.ts';
+import { changelog } from '../../lib/changelog.ts';
 import { formatUsd, patternFloor } from '../../lib/pricing.ts';
 import { PROVIDERS, SEVERITIES, type Provider } from '../../lib/schema.ts';
 import { allGotchas, DEFAULT_VIEW, publishedPatterns, site } from '../../lib/site.ts';
@@ -45,6 +46,45 @@ const byCloud = Object.fromEntries(
 const gotchaN = Object.fromEntries(PROVIDERS.map((p) => [p, allGotchas.filter((g) => g.provider === p).length])) as Record<Provider, number>;
 const others = (p: Provider) => PROVIDERS.filter((q) => q !== p);
 const pocket = ribbon.slice(0, 4);
+
+// Traductor rápido: el diccionario entero, compacto, para buscar en el cliente.
+const qtData = site.capabilities.map((c) => ({
+  id: c.id,
+  name: t(c.name, lang),
+  p: Object.fromEntries(
+    PROVIDERS.map((p) => {
+      const e = c.providers[p];
+      return [p, 'services' in e ? e.services.map((x) => t(x.service, lang)) : null];
+    }),
+  ),
+  gap: Object.fromEntries(
+    PROVIDERS.map((p) => {
+      const e = c.providers[p];
+      return [p, 'gap' in e ? t(e.gap, lang) : null];
+    }),
+  ),
+  caveat: c.caveats[0] ? t(c.caveats[0], lang) : null,
+}));
+
+// "Acá te vas a tropezar": peso de las advertencias de cada nube por patrón (seguridad e IAM pesan doble).
+const sevW = (sev: string) => (sev === 'security' || sev === 'iam' ? 2 : 1);
+const tripWeight = (impl: { gotchas: { severity: string }[] } | undefined) => (impl?.gotchas ?? []).reduce((m, g) => m + sevW(g.severity), 0);
+
+// Últimos cambios verificados (desde git; vacío en un checkout sin historial).
+const pubIds = new Set(publishedPatterns.map((b) => b.pattern.id));
+const seen = new Set<string>();
+const fresh = changelog()
+  .filter((e) => e.kind !== 'removed' && pubIds.has(e.pattern))
+  .filter((e) => {
+    const k = `${e.pattern}/${e.provider}/${e.id}`;
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+// Variedad: como mucho uno por patrón y nube en la primera pasada; después se completa por fecha.
+const picked = new Set<string>();
+const recent = fresh.filter((e) => !picked.has(`${e.pattern}/${e.provider}`) && (picked.add(`${e.pattern}/${e.provider}`), true)).slice(0, 6);
+for (const e of fresh) if (recent.length < 6 && !recent.includes(e)) recent.push(e);
+recent.sort((a, b) => b.date.localeCompare(a.date));
+const patTitle = new Map(publishedPatterns.map((b) => [b.pattern.id, t(b.pattern.title, lang)]));
 
 const featureHref: Record<string, string> = {
   compare: '#patterns',
@@ -104,6 +144,25 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
       <a class="lc-link" href={capabilitiesHref(lang)}>{h.secondary} <i set:html={chev} /></a>
     </div>
 
+    <section class="home-qt" aria-labelledby="qt-title" data-href={capabilitiesHref(lang)}>
+      <label id="qt-title" class="home-qt-h" for="qt-in">{h.qtTitle}</label>
+      <div class="home-qt-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+        <input id="qt-in" type="search" autocomplete="off" spellcheck="false" placeholder={h.qtPlaceholder} aria-describedby="qt-hint" aria-controls="qt-out" />
+      </div>
+      <p id="qt-hint" class="home-qt-hint">{h.qtHint}</p>
+      <div id="qt-out" class="home-qt-out" aria-live="polite" hidden></div>
+      <template id="qt-tpl">
+        <article class="home-qt-card">
+          <p class="home-qt-name"><b></b><a class="lc-link"><span>{h.qtOpen}</span> <i set:html={chev} /></a></p>
+          <div class="home-qt-cols"></div>
+          <p class="home-qt-cav"><b>{h.qtBreaks}:</b> <span></span></p>
+          <p class="home-qt-also"><span>{h.qtAlso}</span></p>
+        </article>
+      </template>
+      <script is:inline type="application/json" id="qt-data" set:html={JSON.stringify({ items: qtData, gap: h.qtGap, empty: h.qtEmpty, names: Object.fromEntries(PROVIDERS.map((p) => [p, PROVIDER_META[p].short])) }).replace(/</g, '\\u003c')} />
+    </section>
+
     {
       PROVIDERS.map((p) => {
         const i = PROVIDERS.indexOf(p);
@@ -137,6 +196,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
             <li>
               <a href={[guideHref(lang), '#patterns', playHref(lang), `${playHref(lang)}#play-daily`][i]} data-route-step={i} data-done="false">
                 <span class="home-route-n" aria-hidden="true">{i + 1}</span>
+                {i === 0 && <span class="home-route-plus" aria-hidden="true">{h.routePlus}</span>}
                 <span class="home-route-t"><b>{label}</b><small data-route-status>{s.routePending}</small></span>
               </a>
             </li>
@@ -178,6 +238,35 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     <p class="mt-4 text-sm"><a class="lc-link" href={practiceHref(lang)}>{s.dailyMore} <i set:html={chev} /></a></p>
   </section>
 
+  {
+    recent.length > 0 && (
+      <section class="pb-24" aria-labelledby="recent-title">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="lc-eyebrow">{h.recentEyebrow}</p>
+            <h2 id="recent-title" class="home-h2 m-0">{h.recentTitle}</h2>
+          </div>
+          <a class="lc-link" href={href(`${lang}/changes/`)}>{h.recentAll} <i set:html={chev} /></a>
+        </div>
+        <ul class="home-recent">
+          {recent.map((e) => (
+            <li>
+              <a class={`home-rc ${pclass(e.provider)}`} href={`${patternHref(lang, e.pattern, 'all')}#${e.provider}-${e.id}`} data-rc={e.provider}>
+                <span class="home-rc-meta">
+                  <span class={`lc-pchip ${pclass(e.provider)}`}>{PROVIDER_META[e.provider].short}</span>
+                  <span class={`home-rc-k k-${e.kind}`}>{s.changeKind[e.kind]}</span>
+                  <time datetime={e.date}>{e.date}</time>
+                </span>
+                <b>{t(e.title, lang)}</b>
+                <small>{patTitle.get(e.pattern)}</small>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
   <section class="py-6 pb-24">
     <p class="lc-eyebrow">{h.whyEyebrow}</p>
     <h2 class="home-h2">{h.whyTitle} <span class="text-muted">{h.whyTitleMuted}</span></h2>
@@ -202,17 +291,25 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
       </div>
       <a class="lc-link" href={decideHref(lang)}>{s.decideNav} <i set:html={chev} /></a>
     </div>
-    <div class="home-list">
+    {PROVIDERS.map((p) => <p class="home-sortnote" data-for={p}>{h.tripSort(PROVIDER_META[p].short)}</p>)}
+    <div class="home-list" id="pattern-list">
       {
         publishedPatterns.map(({ pattern, implementations }) => {
           const n = PROVIDERS.reduce((m, p) => m + (implementations[p]?.gotchas.length ?? 0), 0);
           const floor = floorText(pattern.id);
           return (
-            <a class="home-row" href={patternHref(lang, pattern.id, DEFAULT_VIEW)} data-pattern-link data-default-view={DEFAULT_VIEW}>
+            <a
+              class="home-row"
+              href={patternHref(lang, pattern.id, DEFAULT_VIEW)}
+              data-pattern-link
+              data-default-view={DEFAULT_VIEW}
+              data-trip={JSON.stringify(Object.fromEntries(PROVIDERS.map((p) => [p, tripWeight(implementations[p])])))}
+            >
               <span class="flex min-w-0 flex-col gap-1">
                 <span class="flex flex-wrap items-center gap-2">
                   <span class="home-live" aria-hidden="true"></span>
                   <span class="lc-chip">{h.published}</span>
+                  <span class="lc-chip home-trip" hidden>{h.tripTag}</span>
                   {pattern.tags.slice(0, 2).map((tag) => <span class="lc-chip">{tag}</span>)}
                   <span class="lc-chip">{s.gotchaCount(n)}</span>
                 </span>
@@ -377,6 +474,258 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     --oc: var(--c-gcp);
     --hl1: var(--c-gcp);
     --hl2: #22c55e;
+  }
+  /* CTA en el color de tu nube (texto blanco en claro, oscuro en modo oscuro: ≥ 4.5:1). */
+  :global(:root[data-origin]) .home-hero .lc-btn {
+    background: var(--oc);
+    color: var(--c-on-p);
+    box-shadow: 0 10px 26px -14px var(--oc);
+    transition:
+      background 0.4s,
+      transform 0.3s cubic-bezier(0.3, 1.4, 0.4, 1),
+      filter 0.2s;
+  }
+  .home-qt {
+    width: 100%;
+    max-width: 640px;
+    margin: 36px auto 0;
+    display: grid;
+    gap: 8px;
+    text-align: left;
+  }
+  .home-qt-h {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .home-qt-box {
+    position: relative;
+  }
+  .home-qt-box svg {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: var(--c-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .home-qt-box input {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 18px 0 46px;
+    font: inherit;
+    font-size: 17px;
+    color: var(--c-text);
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
+  .home-qt-box input:focus-visible {
+    outline: 2px solid var(--oc, var(--c-accent));
+    outline-offset: 1px;
+  }
+  .home-qt-hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--c-muted);
+  }
+  .home-qt-out[hidden] {
+    display: none;
+  }
+  .home-qt-empty {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--c-muted);
+  }
+  .home-qt-out :global(.home-qt-card) {
+    margin-top: 4px;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: var(--c-surface);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--c-border);
+    display: grid;
+    gap: 12px;
+    animation: pocket 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .home-qt-out :global(p) {
+    margin: 0;
+  }
+  .home-qt-out :global(.home-qt-name) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px 12px;
+    font-size: 17px;
+  }
+  .home-qt-out :global(.home-qt-name .lc-link) {
+    font-size: 14px;
+    min-height: 0;
+  }
+  .home-qt-out :global(.home-qt-cols) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .home-qt-out :global(.home-qt-col) {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 6px;
+    font-size: 14.5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .home-qt-out :global(.home-qt-svc) {
+    font-weight: 600;
+  }
+  .home-qt-out :global(.home-qt-gap) {
+    color: var(--c-muted);
+    font-style: italic;
+  }
+  .home-qt-out :global(.home-qt-cav) {
+    font-size: 14px;
+    color: var(--c-muted);
+    border-top: 1px solid var(--c-border);
+    padding-top: 10px;
+  }
+  .home-qt-out :global(.home-qt-cav b) {
+    color: var(--c-text);
+  }
+  .home-qt-out :global(.home-qt-also) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--c-muted);
+  }
+  .home-qt-out :global(.home-qt-also button) {
+    font: inherit;
+    font-size: 12px;
+    border: 0;
+    cursor: pointer;
+  }
+  .home-route li:first-child a {
+    position: relative;
+  }
+  .home-route-plus {
+    position: absolute;
+    right: 10px;
+    top: -10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--c-ok);
+    border-radius: 980px;
+    padding: 2px 8px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .home-route a:global(.plus) .home-route-plus {
+    animation: plus 1.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .home-route a:global(.plus) .home-route-n {
+    animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.4, 1);
+  }
+  @keyframes plus {
+    0% {
+      opacity: 0;
+      transform: translateY(8px) scale(0.8);
+    }
+    15%,
+    70% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes pop {
+    50% {
+      transform: scale(1.25);
+    }
+  }
+  .home-sortnote {
+    display: none;
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--c-muted);
+  }
+  :global(:root[data-origin='azure']) .home-sortnote[data-for='azure'],
+  :global(:root[data-origin='aws']) .home-sortnote[data-for='aws'],
+  :global(:root[data-origin='gcp']) .home-sortnote[data-for='gcp'] {
+    display: block;
+  }
+  .home-trip {
+    background: var(--c-warn-bg, color-mix(in oklab, var(--c-warn) 14%, transparent));
+    color: var(--c-warn);
+    font-weight: 600;
+  }
+  .home-trip[hidden] {
+    display: none;
+  }
+  .home-recent {
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .home-rc {
+    height: 100%;
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: var(--c-surface);
+    box-shadow: var(--shadow);
+    color: var(--c-text);
+    text-decoration: none;
+    transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.4, 1);
+  }
+  .home-rc:hover {
+    transform: translateY(-2px);
+    text-decoration: none;
+  }
+  .home-rc b {
+    font-size: 15.5px;
+    line-height: 1.3;
+  }
+  .home-rc small {
+    font-size: 13px;
+    color: var(--c-muted);
+  }
+  .home-rc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--c-muted);
+  }
+  .home-rc-meta .lc-pchip {
+    font-size: 11.5px;
+    padding: 3px 9px;
+  }
+  .home-rc-k {
+    font-weight: 600;
+  }
+  .k-added {
+    color: var(--c-ok);
+  }
+  .k-updated {
+    color: var(--c-warn);
   }
   .home-from {
     display: flex;
@@ -737,6 +1086,9 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     }
   }
   @media (max-width: 900px) {
+    .home-recent {
+      grid-template-columns: 1fr;
+    }
     .home-trio {
       grid-template-columns: 1fr;
     }
@@ -745,6 +1097,9 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     }
   }
   @media (max-width: 520px) {
+    .home-qt-out :global(.home-qt-cols) {
+      grid-template-columns: 1fr;
+    }
     .home-from-q {
       flex-basis: 100%;
       margin: 0 0 2px;
@@ -782,11 +1137,141 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
       setOrigin(document.documentElement.dataset.origin === b.dataset.fromPick ? '' : b.dataset.fromPick!);
     }),
   );
-  new MutationObserver(paintPicks).observe(document.documentElement, { attributes: true, attributeFilter: ['data-origin'] });
-  paintPicks();
+  // Lista de patrones: con nube de origen, primero lo que más cambia en las otras dos.
+  const list = document.getElementById('pattern-list');
+  const rows = list ? [...list.querySelectorAll<HTMLElement>('.home-row')] : [];
+  const sortRows = () => {
+    const o = document.documentElement.dataset.origin;
+    const score = (r: HTMLElement) => {
+      const w = JSON.parse(r.dataset.trip ?? '{}') as Record<string, number>;
+      return o ? Object.entries(w).reduce((m, [p, v]) => (p === o ? m : m + v), 0) : 0;
+    };
+    const sorted = o ? [...rows].sort((a, b) => score(b) - score(a)) : rows;
+    sorted.forEach((r, i) => {
+      list!.appendChild(r);
+      r.querySelector<HTMLElement>('.home-trip')!.hidden = !o || i > 1;
+    });
+  };
 
-  const routeEl = document.getElementById('route');
-  if (routeEl) paintRoute(routeEl, routeEl.dataset.done ?? '', routeEl.dataset.pending ?? '');
+  // Ruta: elegir la nube completa el paso 1 (con un "+1" la primera vez).
+  const route = document.getElementById('route');
+  if (route) paintRoute(route, route.dataset.done ?? '', route.dataset.pending ?? '');
+  const step0 = route?.querySelector<HTMLElement>('[data-route-step="0"]');
+  let wasDone = step0?.dataset.done === 'true';
+  const repaintRoute = () => {
+    if (!route) return;
+    paintRoute(route, route.dataset.done ?? '', route.dataset.pending ?? '');
+    const now = step0?.dataset.done === 'true';
+    if (now && !wasDone) {
+      step0!.classList.remove('plus');
+      void step0!.offsetWidth;
+      step0!.classList.add('plus');
+    }
+    wasDone = now;
+  };
+
+  const onOrigin = () => {
+    paintPicks();
+    sortRows();
+    repaintRoute();
+  };
+  new MutationObserver(onOrigin).observe(document.documentElement, { attributes: true, attributeFilter: ['data-origin'] });
+  paintPicks();
+  sortRows();
+
+  // Traductor rápido.
+  type QtItem = { id: string; name: string; p: Record<string, string[] | null>; gap: Record<string, string | null>; caveat: string | null };
+  const qt = JSON.parse(document.getElementById('qt-data')?.textContent ?? 'null') as {
+    items: QtItem[];
+    gap: string;
+    empty: string;
+    names: Record<string, string>;
+  } | null;
+  const qtIn = document.getElementById('qt-in') as HTMLInputElement | null;
+  const qtOut = document.getElementById('qt-out');
+  const qtTpl = document.getElementById('qt-tpl') as HTMLTemplateElement | null;
+  const qtHref = qtIn?.closest<HTMLElement>('.home-qt')?.dataset.href ?? '';
+  const norm = (x: string) =>
+    x
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  const qtScore = (it: QtItem, q: string) => {
+    let best = 0;
+    for (const [prov, list] of Object.entries(it.p))
+      for (const sv of list ?? []) {
+        // Sin aclaraciones entre paréntesis ni prefijo de marca: "Pub/Sub (pull subscription)" ≈ "pub sub".
+        const bare = sv.replace(/\s*\(.*?\)/g, '');
+        const n = norm(bare);
+        const short = norm(bare.replace(/^(azure|amazon|aws|google cloud|google|cloud)\s+/i, ''));
+        // Entre coincidencias parciales gana la más corta (más parecida a lo escrito).
+        const sc = n === q || short === q ? 100 : short.startsWith(q) || n.startsWith(q) ? 70 - Math.min(short.length - q.length, 19) : n.includes(q) ? 40 : 0;
+        if (sc > best) best = sc + (prov === document.documentElement.dataset.origin ? 1 : 0);
+      }
+    const nn = norm(it.name);
+    if (nn === q) best = Math.max(best, 90);
+    else if (nn.includes(q)) best = Math.max(best, 40);
+    return best;
+  };
+  const renderQt = (item: QtItem | null, also: QtItem[], q: string) => {
+    if (!qt || !qtOut || !qtTpl) return;
+    qtOut.replaceChildren();
+    qtOut.hidden = !q;
+    if (!q) return;
+    if (!item) {
+      const p = document.createElement('p');
+      p.className = 'home-qt-empty';
+      p.textContent = qt.empty;
+      qtOut.append(p);
+      return;
+    }
+    const card = qtTpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    card.querySelector('.home-qt-name b')!.textContent = item.name;
+    card.querySelector<HTMLAnchorElement>('.home-qt-name a')!.href = `${qtHref}#${item.id}`;
+    const o = document.documentElement.dataset.origin;
+    const order = Object.keys(qt.names).sort((a, b) => (a === o ? -1 : b === o ? 1 : 0));
+    const cols = card.querySelector('.home-qt-cols')!;
+    for (const prov of order) {
+      const col = document.createElement('div');
+      col.className = `home-qt-col p-${prov}`;
+      const chip = document.createElement('span');
+      chip.className = `lc-pchip p-${prov}`;
+      chip.textContent = qt.names[prov];
+      const v = document.createElement('span');
+      v.className = item.p[prov] ? 'home-qt-svc' : 'home-qt-gap';
+      v.textContent = item.p[prov]?.join(' · ') ?? `${qt.gap}${item.gap[prov] ? `: ${item.gap[prov]}` : ''}`;
+      col.append(chip, v);
+      cols.append(col);
+    }
+    const cav = card.querySelector<HTMLElement>('.home-qt-cav')!;
+    if (item.caveat) cav.querySelector('span')!.textContent = item.caveat;
+    else cav.remove();
+    const alsoEl = card.querySelector<HTMLElement>('.home-qt-also')!;
+    if (also.length) {
+      for (const a of also) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lc-chip';
+        b.textContent = a.name;
+        b.addEventListener('click', () => renderQt(a, [], q));
+        alsoEl.append(' ', b);
+      }
+    } else alsoEl.remove();
+    qtOut.append(card);
+  };
+  qtIn?.addEventListener('input', () => {
+    const q = norm(qtIn.value);
+    if (!qt || q.length < 2) return renderQt(null, [], '');
+    const ranked = qt.items
+      .map((it) => [it, qtScore(it, q)] as const)
+      .filter(([, sc]) => sc > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([it]) => it);
+    renderQt(ranked[0] ?? null, ranked.slice(1, 4), q);
+  });
+
   import { dailyIndex, localDay } from '../../lib/leitner.ts';
 
   type G = { title: string; body: string; pattern: string; href: string };

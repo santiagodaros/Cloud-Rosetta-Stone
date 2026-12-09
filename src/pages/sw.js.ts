@@ -38,6 +38,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
+  // Las precargas al pasar el mouse las maneja el navegador (caché de prefetch), no este SW.
+  if ((req.headers.get('Sec-Purpose') || req.headers.get('Purpose') || '').includes('prefetch')) return;
 
   if (isAsset(url)) {
     event.respondWith(

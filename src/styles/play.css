@@ -67,8 +67,8 @@
 .play .tpad .joy{position:absolute;left:18px;bottom:18px;width:110px;height:110px;border-radius:50%;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none;display:none}
 .play .tpad .joy span{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.85)}
 .play .tpad .tbtns{position:absolute;right:16px;bottom:18px;display:none;flex-direction:column;gap:10px;pointer-events:auto}
-.play .tpad .tbtns button{min-height:52px;min-width:120px;border-radius:999px;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-.play .prompt3{position:absolute;left:50%;top:14px;transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;font-weight:500;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.play .tpad .tbtns button{min-height:52px;min-width:120px;max-width:160px;padding:6px 16px;line-height:1.15;border-radius:999px;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-size:15px;font-weight:600;cursor:pointer;text-wrap:balance}
+.play .prompt3{position:absolute;left:50%;top:14px;transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:16px;background:rgba(0,0,0,.72);color:#fff;font-size:16px;line-height:1.35;font-weight:500;text-align:center;white-space:normal;width:max-content;max-width:min(640px,calc(100% - 120px))}
 .play .prompt3[hidden]{display:none}
 @media (pointer:coarse),(max-width:760px){
 .play .tpad .joy{display:block}
@@ -93,12 +93,12 @@
 .play .tpad .joy{width:120px;height:120px;left:14px;bottom:14px}
 .play .tpad .tbtns{right:12px;bottom:14px}
 .play .tpad .tbtns button{min-width:104px;min-height:56px}
-.play .prompt3{top:10px;font-size:13px;white-space:normal;text-align:center}
+.play .prompt3{top:10px;font-size:14.5px;max-width:calc(100% - 110px)}
 .play .hudrow .stat{font-size:12px}
 }
 @media (max-width:420px){
 .play .tpad .joy{width:104px;height:104px}
-.play .tpad .tbtns button{min-width:92px;font-size:14px}
+.play .tpad .tbtns button{min-width:92px;max-width:132px;font-size:13.5px;padding:6px 12px}
 }
 .play body{overflow-wrap:break-word}
 .play .cx p{overflow-wrap:anywhere}
