@@ -2,7 +2,7 @@
 
 **La letra chica del multicloud: dónde se rompe la analogía entre Azure, AWS y GCP, con fuentes oficiales y Terraform verificado.**
 
-_The fine print of multicloud — Spanish first, English included._
+_Nube a Nube — the fine print of multicloud. Spanish first, English included._
 
 [![CI](https://github.com/santiagodaros/Cloud-Rosetta-Stone/actions/workflows/ci.yml/badge.svg)](https://github.com/santiagodaros/Cloud-Rosetta-Stone/actions/workflows/ci.yml)
 [![Código: MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-blue)](LICENSE)

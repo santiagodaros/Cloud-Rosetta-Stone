@@ -1,6 +1,6 @@
-# Nube a Nube MCP server
+# Servidor MCP de Nube a Nube
 
-MCP server de **solo lectura** sobre el [dataset de Nube a Nube](../docs/DATASET.md). Le da a Claude,
+Servidor MCP de **solo lectura** sobre el [dataset de Nube a Nube](../docs/DATASET.md). Le da a Claude,
 Copilot o cualquier cliente MCP las diferencias documentadas entre Azure, AWS y Google Cloud, cada una con
 su fuente oficial y su fecha de verificación, para que las cite en vez de inventarlas.
 
@@ -10,7 +10,7 @@ No necesita credenciales ni guarda nada. Lee los JSON publicados del sitio y los
 
 | Herramienta | Para qué |
 |---|---|
-| `search_gotchas` | Buscar letra chica por palabras clave, con filtros por nube, severidad y examen |
+| `search_gotchas` | Buscar advertencias por palabras clave, con filtros por nube, severidad y examen |
 | `get_gotcha` | Traer un gotcha por su `key` estable (`<patrón>/<nube>/<id>`) |
 | `list_patterns` | Listar los patrones comparados |
 | `compare_pattern` | Ver qué servicio implementa cada rol en cada nube, más los gotchas por nube |
@@ -63,16 +63,16 @@ claude mcp add nube-a-nube -- node "$(pwd)/dist/index.js"
 
 ## Fuente de datos
 
-Por defecto lee `https://cloud-rosetta-stone.vercel.app/api/v1/`. Con `LETRA_CHICA_DATA`
+Por defecto lee `https://cloud-rosetta-stone.vercel.app/api/v1/`. Con `NUBE_A_NUBE_DATA`
 podés apuntarlo a otra URL o a una carpeta local. Por ejemplo, para probar contenido propio antes de
 publicarlo:
 
 ```bash
 pnpm build                                     # en la raíz del repo
-LETRA_CHICA_DATA="$(pwd)/dist/api/v1" node mcp/dist/index.js
+NUBE_A_NUBE_DATA="$(pwd)/dist/api/v1" node mcp/dist/index.js
 ```
 
-Si el dataset cambia de `schema_version`, el server falla con un mensaje claro en vez de devolver datos mal
+Si el dataset cambia de `schema_version`, el servidor falla con un mensaje claro en vez de devolver datos mal
 interpretados.
 
 ## Desarrollo

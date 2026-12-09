@@ -1,12 +1,13 @@
 /**
  * Carga del dataset publicado. Por defecto lee el sitio público; con
- * LETRA_CHICA_DATA se puede apuntar a otra URL base o a una carpeta local
- * (por ejemplo `dist/api/v1` después de `pnpm build`).
+ * NUBE_A_NUBE_DATA se puede apuntar a otra URL base o a una carpeta local
+ * (por ejemplo `dist/api/v1` después de `pnpm build`). LETRA_CHICA_DATA (nombre viejo) sigue andando.
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkSchema, type Dataset } from './core.ts';
 
+// Copia de BRAND.site (src/lib/brand.ts): el MCP es un paquete aparte y no importa código del sitio.
 export const DEFAULT_DATA = 'https://cloud-rosetta-stone.vercel.app/api/v1/';
 const TTL_MS = 60 * 60 * 1000;
 const FILES = ['gotchas', 'patterns', 'capabilities', 'exams'] as const;
@@ -23,7 +24,7 @@ async function readJson(base: string, name: string): Promise<Record<string, unkn
   return JSON.parse(await readFile(join(base, `${name}.json`), 'utf8')) as Record<string, unknown>;
 }
 
-export async function loadDataset(base = process.env.LETRA_CHICA_DATA ?? DEFAULT_DATA): Promise<Dataset> {
+export async function loadDataset(base = process.env.NUBE_A_NUBE_DATA ?? process.env.LETRA_CHICA_DATA ?? DEFAULT_DATA): Promise<Dataset> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.ds;
   const [gotchas, patterns, capabilities, exams] = await Promise.all(FILES.map((f) => readJson(base, f)));
   for (const part of [gotchas, patterns, capabilities, exams]) checkSchema(part as { schema_version?: number });
