@@ -117,7 +117,7 @@
 .play .why b{font-weight:600;color:var(--tx)}
 .play .why p{margin:0;font-size:14px;color:var(--mut);line-height:1.5}
 .play .why .lk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px}
-.play .prog{display:grid;gap:12px;padding:16px 18px;margin-bottom:14px}
+.play .prog{display:grid;align-content:start;gap:12px;padding:16px 18px;margin-bottom:14px}
 .play .prog .ph{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .play .prog .ph b{display:block;font-size:16px}
 .play .prog .ph span{font-size:14px;color:var(--mut)}
@@ -135,7 +135,7 @@
 .play .sets .shint{margin:-6px 0 0;font-size:12px;text-align:right}
 
 /* Repaso del día, racha, medallas y nube de origen */
-.play .daily{display:grid;gap:12px;padding:16px 18px}
+.play .daily{display:grid;align-content:start;gap:12px;padding:16px 18px}
 .play .dh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.play .dh b{font-size:16px}
 .play .streak{font-family:var(--mono);font-size:12.5px;color:var(--dim)}
 .play .dq{display:grid;gap:10px}.play .dq .qt{margin:0;font-size:17px;font-weight:600;line-height:1.35}
@@ -207,6 +207,12 @@
 
 /* Logros */
 .play .achs{display:grid;gap:8px}
+.play .achs summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;min-height:32px}
+.play .achs summary::-webkit-details-marker{display:none}
+.play .achs summary::before{content:'▸';color:var(--dim);transition:transform var(--d2) var(--e)}
+.play .achs[open] summary::before{transform:rotate(90deg)}
+.play .achs summary .mini{color:#e3b341;letter-spacing:2px;font-size:14px}
+.play .achs[open] ul{margin-top:8px}
 .play .achs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .play .achs li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px dashed var(--b2);border-radius:12px}
 .play .achs li.on{border-style:solid;border-color:#e3b341}

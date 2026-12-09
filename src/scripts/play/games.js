@@ -899,8 +899,10 @@ document.addEventListener('click', (e) => {
 /* ================= Progreso, medallas, nube de origen y repaso del día ================= */
 function achHTML() {
   const got = store.get('ach', {}); const n = ACH.filter((a) => got[a]).length;
-  return `<div class="achs"><b class="k2">${S.achTitle(n, ACH.length)}</b><ul>${ACH.map((a) => `<li class="${got[a] ? 'on' : ''}" title="${esc(S.ach[a][1])}"><span aria-hidden="true">${got[a] ? '★' : '☆'}</span><span><b>${S.ach[a][0]}</b><small>${S.ach[a][1]}</small></span></li>`).join('')}</ul></div>`;
+  // Plegado por defecto: abierto agranda la tarjeta de progreso y estira la del repaso diario.
+  return `<details class="achs"${GM.achOpen ? ' open' : ''}><summary><span class="k2">${S.achTitle(n, ACH.length)}</span><span class="mini" aria-hidden="true">${ACH.map((a) => (got[a] ? '★' : '☆')).join('')}</span></summary><ul>${ACH.map((a) => `<li class="${got[a] ? 'on' : ''}" title="${esc(S.ach[a][1])}"><span aria-hidden="true">${got[a] ? '★' : '☆'}</span><span><b>${S.ach[a][0]}</b><small>${S.ach[a][1]}</small></span></li>`).join('')}</ul></details>`;
 }
+document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details.achs')) GM.achOpen = e.target.open; }, true);
 function renderLearning() {
   const el = document.getElementById('play-progress'); if (!el) return;
   const st = progStats(); const sfx = store.get('sfx', true); const o = origin();
