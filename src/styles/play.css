@@ -128,6 +128,10 @@
 .play .pr .n{font-family:var(--mono);font-size:12.5px;color:var(--dim);text-align:right}
 .play .ovc .lrn{color:#e8c35a;font-weight:500}
 .play .ovc .unl{color:#7cf2ff;font-weight:600}
+.play .ovc .lvt{display:grid;gap:2px;font-size:13.5px;color:#cfcfd6}
+.play .ovc .lvt .k2{margin:0 0 2px}
+.play .ovc .lvt .rec{color:#ffd34d}
+.play .ovc .lvt b{font-variant-numeric:tabular-nums;color:#fff}
 .play .sets .shint{margin:-6px 0 0;font-size:12px;text-align:right}
 
 /* Repaso del día, racha, medallas y nube de origen */
@@ -193,3 +197,10 @@
 .play .coach .cdone{color:#7dffb0;font-weight:600}
 .play .stage3:has(.coach) .prompt3{top:auto;bottom:16px}
 @media (pointer: coarse), (max-width: 759px){.play .stage3:has(.coach) .prompt3{bottom:140px}}
+
+/* Alto contraste (Ajustes o prefers-contrast: more): textos y paneles sólidos, bordes marcados. */
+.play.hc .prompt3,.play.hc .coach,.play.hc .lvlb{background:#000;color:#fff;border:2px solid #ffe14d}
+.play.hc .ov{background:rgba(0,0,0,.92)}
+.play.hc .pbtn{background:#000;border-color:#fff}
+.play.hc .hudrow{color:var(--tx)}
+.play.hc .chip,.play.hc .btn{border-width:2px}
