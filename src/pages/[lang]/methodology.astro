@@ -24,7 +24,11 @@ const checks = [
 ];
 ---
 
-<Base lang={lang} title={`${s.methodology} — ${BRAND.name}`} description={s.tagline} altPath="methodology/">
+<Base lang={lang} title={`${s.methodology} — ${BRAND.name}`} description={
+    es
+      ? 'Cómo se verifica cada advertencia de Nube a Nube: solo fuentes oficiales, fecha de verificación, frescura y Terraform probado con terraform test, tflint y checkov.'
+      : 'How every Nube a Nube gotcha is verified: official sources only, verification date, freshness and Terraform tested with terraform test, tflint and checkov.'
+  } altPath="methodology/">
   <article class="max-w-3xl" data-pagefind-body>
     <h1 class="lc-h1">{s.methodology}</h1>
 

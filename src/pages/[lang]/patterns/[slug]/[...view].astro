@@ -6,7 +6,7 @@ import { layoutPattern } from '../../../../lib/diagram.ts';
 import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../../../lib/i18n.ts';
 import { adrHref, embedCompareHref, migrateHref, patternHref } from '../../../../lib/paths.ts';
 import { PROVIDERS } from '../../../../lib/schema.ts';
-import { DEFAULT_VIEW, publishedPatterns, VIEWS } from '../../../../lib/site.ts';
+import { canonicalView, DEFAULT_VIEW, publishedPatterns, VIEWS } from '../../../../lib/site.ts';
 import { comparisonMarkdown, embedSnippet } from '../../../../lib/share.ts';
 import RoleExplorer from '../../../../components/RoleExplorer.astro';
 
@@ -43,8 +43,9 @@ const navViews = VIEWS.filter((v) => v.providers.length === 2 && PROVIDERS.index
 <Base
   lang={lang}
   title={`${title} · ${providersLabel} — ${BRAND.name}`}
-  description={t(pattern.summary, lang)}
+  description={`${viewId === 'all' ? s.allThree : providersLabel}: ${t(pattern.summary, lang)}`}
   altPath={`patterns/${pattern.id}/${viewId}/`}
+  canonicalPath={`${lang}/patterns/${pattern.id}/${canonicalView(viewId)}/`}
   ogImage={`og/${lang}/${pattern.id}/${viewId}.png`}
 >
   <article data-pagefind-body={viewId === 'all' ? '' : undefined} data-pagefind-meta={`title:${title}`}>
