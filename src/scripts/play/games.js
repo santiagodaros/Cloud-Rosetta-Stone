@@ -45,8 +45,8 @@ const store = {
   set(k, v) { try { localStorage.setItem('nube-a-nube:' + k, JSON.stringify(v)); } catch (e) {} },
 };
 /* Ajustes del jugador. `sound` es el interruptor general de siempre (clave 'sfx'). */
-const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null, look: 'none' };
-const set = () => { const s = Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) }); if (s.autocam == null) s.autocam = matchMedia('(pointer: coarse)').matches; return s; };
+const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null, look: 'none', contrast: null };
+const set = () => { const s = Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) }); if (s.autocam == null) s.autocam = matchMedia('(pointer: coarse)').matches; if (s.contrast == null) s.contrast = matchMedia('(prefers-contrast: more)').matches; return s; };
 /* autocam: por defecto, prendida en pantallas táctiles (donde girar la cámara arrastrando es incómodo). */
 /** Sacudón, hitstop, FOV y puntos flotantes: se apagan con reduced motion o desde Ajustes. */
 const fxOn = () => !RM() && set().fx;
@@ -122,6 +122,15 @@ const LOOKS = [['none', 0], ['scarf', 3], ['antenna', 6], ['cape', 9], ['gold', 
 const totalStars = () => Object.values(store.get('stars', {})).reduce((a, n) => a + (n | 0), 0);
 const lookOk = (l) => { const e = LOOKS.find((x) => x[0] === l); return !!e && totalStars() >= e[1]; };
 const curLook = () => { const l = set().look; return lookOk(l) ? l : 'none'; };
+// Récords de tiempo por nivel (tiempo de juego real: sin pausas ni carteles). No cuentan los niveles con tutorial.
+const fmtT = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+function levelDone() {
+  if (!GM.L) return; const lvl = GM.L.level, t = GM.lt || 0; GM.sessLv = GM.sessLv || [];
+  if (GM.lvlTut || t <= 0) { GM.sessLv.push({ lvl, t, tut: true }); return; }
+  const all = store.get('lvlbest', {}); const row = all[GM.id] || {}; const prev = row[lvl]; const rec = !prev || t < prev;
+  if (rec) { row[lvl] = +t.toFixed(2); all[GM.id] = row; store.set('lvlbest', all); }
+  GM.sessLv.push({ lvl, t, rec, prev });
+}
 const setStars = (id, n) => { const b = store.get('stars', {}); if (n > (b[id] || 0)) { b[id] = n; store.set('stars', b); } };
 const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const cardMeta = (id) => (best(id) ? S.best + NF(best(id)) + ' · ' + starStr(bestStars(id)) : S.unplayed);
@@ -135,7 +144,8 @@ function makeEngine(cv, o) {
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
   const QL = set().quality; let pr = QL === 'low' ? 1 : Math.min(devicePixelRatio, LOW() ? 1.5 : 2); r.setPixelRatio(pr); r.localClippingEnabled = true; r.shadowMap.enabled = !!o.shadows && QL !== 'low'; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = o.exposure || 1.1;
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(o.bg); if (o.fog) sc.fog = new THREE.FogExp2(o.bg, o.fog);
+  const HC = set().contrast; if (HC) { o = Object.assign({}, o, { fog: 0, bloom: null }); }
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(o.bg); if (o.fog) sc.fog = new THREE.FogExp2(o.bg, o.fog); if (HC) sc.add(new THREE.AmbientLight(0xffffff, 0.35));
   const cam = new THREE.PerspectiveCamera(o.fov || 45, 1, 0.1, 200);
   let comp = null, bloom = null;
   try { if (o.bloom && QL !== 'low' && THREE.EffectComposer && THREE.UnrealBloomPass) { comp = new THREE.EffectComposer(r); comp.addPass(new THREE.RenderPass(sc, cam)); bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), o.bloom[0], o.bloom[1], o.bloom[2]); comp.addPass(bloom); } } catch (e) { comp = null; }
@@ -236,8 +246,9 @@ function endScreen(score, lines, share, review, stars) {
   const rec = setBest(GM.id, score); stars = Math.max(0, Math.min(3, stars | 0)); const ts0 = totalStars(); setStars(GM.id, stars); const ts1 = totalStars();
   const unl = LOOKS.filter(([, n]) => n > 0 && ts0 < n && ts1 >= n).map(([l]) => S.look[l]);
   const ov = document.getElementById('ov'); if (!ov) return;
+  const lv = (GM.sessLv || []).length ? `<div class="lvt"><span class="k2">${S.lvTitle}</span>${GM.sessLv.map((r) => `<span class="${r.rec ? 'rec' : ''}">${S.lvRow(r.lvl + 1)} · <b>${fmtT(r.t)}</b> · ${r.tut ? S.lvTut : r.rec ? '★ ' + S.lvNew : S.lvBest(fmtT(r.prev))}</span>`).join('')}</div>` : '';
   const learned = GM.sessNew ? `<p class="lrn">${S.learned(GM.sessNew, progStats().dom)}</p>` : '';
-  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div><p>${lines}</p>${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
+  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div><p>${lines}</p>${lv}${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
     <div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('refresh')}${S.again}</button><button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
   ov.hidden = false;
   const h = document.getElementById('hud2');
@@ -383,6 +394,22 @@ function makeAvatar(E, cv, o) {
   const A = { pos: o.start.clone(), vel: new THREE.Vector3(), ground: null, yaw: o.yaw, carry: null, cols: [], picks: [], zones: [], keys: {}, joy: { x: 0, y: 0 }, jumpQ: false, enabled: false, lastPrompt: null, onFall: null, onTick: null };
   const player = new THREE.Group(); sc.add(player); A.player = player;
   let hero = makeHero(curLook()); player.add(hero.g);
+  // Alto contraste: anillo bajo el personaje y una marca (anillo negro y amarillo, visible a través de todo) bajo cada cosa que se puede agarrar.
+  const hc = set().contrast; const hcMarks = new Map(); const hcBox = new THREE.Box3(), hcTmp = new THREE.Box3();
+  const ringM = (r0, r1, c) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true })); m.rotation.x = -Math.PI / 2; m.renderOrder = 10; return m; };
+  if (hc) { const ring = ringM(0.42, 0.56, 0x00e5ff); ring.position.y = 0.03; player.add(ring); }
+  const hcUpdate = () => {
+    A.picks.forEach((p) => { if (!hcMarks.has(p) && p.parent) { const g = new THREE.Group(); const y = ringM(0.6, 0.82, 0xffe14d); y.renderOrder = 11; g.add(ringM(0.8, 1, 0x000000), y); sc.add(g); hcMarks.set(p, g); } });
+    hcMarks.forEach((g, p) => {
+      if (!p.parent || p.userData.done || !A.picks.includes(p)) { sc.remove(g); hcMarks.delete(p); return; }
+      g.visible = p !== A.carry && p.visible !== false; if (!g.visible) return;
+      // Caja solo de las mallas (sin los carteles con el nombre) para ubicar y escalar la marca.
+      p.updateMatrixWorld(true); hcBox.makeEmpty();
+      p.traverse((m) => { if (m.isMesh && m.geometry) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); hcBox.union(hcTmp.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); } });
+      if (hcBox.isEmpty()) return; const r = Math.max(0.3, Math.max(hcBox.max.x - hcBox.min.x, hcBox.max.z - hcBox.min.z) * 0.62);
+      g.position.set((hcBox.min.x + hcBox.max.x) / 2, hcBox.min.y + 0.03, (hcBox.min.z + hcBox.max.z) / 2); g.scale.setScalar(r);
+    });
+  };
   A.setLook = (l) => { player.remove(hero.g); hero = makeHero(l); player.add(hero.g); };
   const bea = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 4), new THREE.MeshBasicMaterial({ color: 0xffd34d })); bea.rotation.x = Math.PI; bea.visible = false; sc.add(bea);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })); disc.rotation.x = -Math.PI / 2; sc.add(disc);
@@ -410,6 +437,8 @@ function makeAvatar(E, cv, o) {
   A.update = (dt, t, rdt) => {
     A.cols.forEach((c) => { if (c.move) c.move(t, c); });
     const gp = readPad('game');
+    if (A.enabled && GM.running) { GM.lt = (GM.lt || 0) + dt; if (GM.tut) GM.lvlTut = true; }
+    if (hc) hcUpdate();
     if (A.enabled) {
       if (gp) { if (gp.jump) A.jumpQ = true; if (gp.act) A.act(); if (gp.rx) { const c = set(); A.yaw += gp.rx * dt * 2.4 * c.sens * (c.invert ? -1 : 1); } }
       const kx = (A.keys.KeyD || A.keys.ArrowRight ? 1 : 0) - (A.keys.KeyA || A.keys.ArrowLeft ? 1 : 0) + A.joy.x + (gp ? gp.x : 0);
@@ -459,7 +488,7 @@ function makeAvatar(E, cv, o) {
   joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(jid); e.stopPropagation(); });
   joy.addEventListener('pointermove', (e) => { if (e.pointerId !== jid) return; const b = joy.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } A.joy.x = x; A.joy.y = -y; knob.style.transform = `translate(${x * 26}px,${y * 26}px)`; });
   const jend = () => { jid = null; A.joy.x = 0; A.joy.y = 0; knob.style.transform = ''; }; joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
-  A.banner = (title, sub) => new Promise((res) => { AU.music.level(GM.L && GM.L.level ? GM.L.level : 0); if (GM.L && GM.L.level > 0) { burst(E, new THREE.Vector3(A.pos.x, A.pos.y + 1.2, A.pos.z), 0xffd34d, 70); A.say(S.nubiLevel, 1900); } const b = document.getElementById('lvlb'); if (!b) return res(); SFX.lvl(); b.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); live(title + (sub ? '. ' + sub : '')); setTimeout(() => { b.hidden = true; res(); }, RM() ? 600 : 2000); });
+  A.banner = (title, sub) => new Promise((res) => { GM.lt = 0; GM.lvlTut = !!GM.tut; AU.music.level(GM.L && GM.L.level ? GM.L.level : 0); if (GM.L && GM.L.level > 0) { burst(E, new THREE.Vector3(A.pos.x, A.pos.y + 1.2, A.pos.z), 0xffd34d, 70); A.say(S.nubiLevel, 1900); } const b = document.getElementById('lvlb'); if (!b) return res(); SFX.lvl(); b.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); live(title + (sub ? '. ' + sub : '')); setTimeout(() => { b.hidden = true; res(); }, RM() ? 600 : 2000); });
   A.dispose = () => { removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); document.removeEventListener('click', onClick, true); pad.remove(); };
   return A;
 }
@@ -559,7 +588,7 @@ function settingsHTML() {
   const sw = (k, label) => `<label class="sw"><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><span>${label}</span></label>`;
   return `<div class="ovc sets" role="dialog" aria-modal="true" aria-labelledby="sets-h"><h2 id="sets-h">${S.settings}</h2><div class="srows">
     ${sw('sound', S.setSound)}${rg('music', S.setMusic, pct(s.music), 0, 100)}${rg('sfx', S.setSfx, pct(s.sfx), 0, 100)}
-    ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('autocam', S.setAutocam)}${sw('invert', S.setInvert)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
+    ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('autocam', S.setAutocam)}${sw('invert', S.setInvert)}${sw('contrast', S.setContrast)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
     <label class="rg"><span>${S.setLook}</span><select data-set="look">${LOOKS.map(([l, n]) => `<option value="${l}" ${curLook() === l ? 'selected' : ''} ${lookOk(l) ? '' : 'disabled'}>${S.look[l]}${lookOk(l) ? '' : ' · ' + S.lookLocked(n)}</option>`).join('')}</select></label>
     <p class="k2 shint">${S.lookHint(totalStars(), LOOKS[LOOKS.length - 1][1])}</p>
     <label class="rg"><span>${S.setQuality}</span><select data-set="quality">${['auto', 'high', 'low'].map((q) => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${S.quality[q]}</option>`).join('')}</select></label>
@@ -568,20 +597,21 @@ function settingsHTML() {
 function openSettings() {
   const ov = document.getElementById('ov'); if (!ov || GM.setOpen) return;
   if (GM.running && GM.eng && !GM.eng.paused) setPause(true);
-  GM.setPrev = ov.innerHTML; GM.setPrevHidden = ov.hidden; GM.setQ = set().quality; GM.setOpen = true;
+  GM.setPrev = ov.innerHTML; GM.setPrevHidden = ov.hidden; GM.setC = set().contrast; GM.setQ = set().quality; GM.setOpen = true;
   ov.innerHTML = settingsHTML(); ov.hidden = false; const f = ov.querySelector('[data-set]'); if (f) f.focus({ preventScroll: true });
 }
 function closeSettings() {
   const ov = document.getElementById('ov'); if (!ov || !GM.setOpen) return; GM.setOpen = false;
-  if (!GM.running && set().quality !== GM.setQ && THREE) { mountGame(); return; }
+  if (!GM.running && (set().quality !== GM.setQ || set().contrast !== GM.setC) && THREE) { mountGame(); return; }
   ov.innerHTML = GM.setPrev || ''; ov.hidden = !!GM.setPrevHidden;
   const b = ov.querySelector('[data-gresume],[data-gstart]'); if (b) b.focus({ preventScroll: true });
 }
+const applyHC = () => { const p = document.getElementById('play'); if (p) p.classList.toggle('hc', !!set().contrast); };
 const onSet = (e) => {
   const el = e.target.closest && e.target.closest('[data-set]'); if (!el) return; const k = el.dataset.set;
   if (k === 'sound') { store.set('sfx', el.checked); renderLearning(); }
   else { const all = store.get('settings', {}); all[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? (+el.value) / 100 : el.value; store.set('settings', all); }
-  AU.apply(); if (k === 'autocam' && GM.A) GM.A.autocam = el.checked; if (k === 'look' && GM.A && GM.A.setLook && e.type === 'change') GM.A.setLook(curLook()); if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
+  AU.apply(); if (k === 'autocam' && GM.A) GM.A.autocam = el.checked; if (k === 'contrast') applyHC(); if (k === 'look' && GM.A && GM.A.setLook && e.type === 'change') GM.A.setLook(curLook()); if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
 };
 document.addEventListener('input', onSet); document.addEventListener('change', onSet);
 const AU = makeAudio(set);
@@ -634,7 +664,7 @@ function gRouter(cv) {
     hud();
   };
   const miss = (g, text) => { learn(g, false); L.lives--; L.combo = 1; L.review.push(g); shake(E, 0.3, 350); L.msg = 'no|' + text; if (L.lives <= 0) end(); };
-  const nextLevel = async () => { A.enabled = false; if (L.level + 1 >= LV.length) return end(true); L.level++; L.ok = 0; L.lives = Math.min(3, L.lives + 1); [...L.packets].forEach(remove); setup(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
+  const nextLevel = async () => { A.enabled = false; levelDone(); if (L.level + 1 >= LV.length) return end(true); L.level++; L.ok = 0; L.lives = Math.min(3, L.lives + 1); [...L.packets].forEach(remove); setup(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
   const setup = () => { const lv = LV[L.level]; belts.forEach((b, i) => { b.on = i < lv.belts; b.m.visible = b.on; }); L.spawnIn = 1; L.shuffleIn = 14; PX.forEach((x, i) => { portals[i].pos.x = x; }); };
   const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; endScreen(L.score, (won ? S.rWon : S.reached(L.level + 1)) + S.livesLine(lifeStr(L.lives)), S.rShare(L.score, L.level + 1), L.review.slice(0, 8), won ? 3 : L.level); };
   A.onTick = (dt, t) => {
@@ -662,7 +692,7 @@ function gRouter(cv) {
 function gIsland(cv) {
   const E = makeEngine(cv, { bg: 0x9fb7c9, fog: 0.018, bloom: null, fov: 55, shadows: true, exposure: 0.95, onSize: (w, h, cam) => { cam.fov = w < 560 ? 68 : 55; } });
   const { sc } = E; warmWorld(E, { hemi: 0.55, sunI: 1.7 });
-  aEnv(E, 'hdr_sky').then((env) => { if (!env || E.dead) return; sc.background = env.__eq || env; sc.environment = env; sc.fog = new THREE.FogExp2(0xe8c3a0, 0.012); });
+  aEnv(E, 'hdr_sky').then((env) => { if (!env || E.dead) return; sc.background = env.__eq || env; sc.environment = env; if (!set().contrast) sc.fog = new THREE.FogExp2(0xe8c3a0, 0.012); });
   const wg = new THREE.PlaneGeometry(120, 120, 70, 70); wg.rotateX(-Math.PI / 2); const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x2b5c86, roughness: 0.15, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.92 })); water.position.y = -2.2; sc.add(water); const wb = wg.attributes.position.array.slice();
   const LX = -8, RX = 8, TOP = 0.32;
   const A = makeAvatar(E, cv, { start: new THREE.Vector3(LX + 2, TOP + 0.01, 2.4), yaw: -0.15 });
@@ -705,7 +735,7 @@ function gIsland(cv) {
     hud();
   };
   const bridge = async () => {
-    A.enabled = false; for (let i = 0; i < 15; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 1.6), new THREE.MeshStandardMaterial({ color: 0x9a6b3f })); pl.castShadow = true; pl.position.set(-4.0 + i * 0.57, 4, 0); sc.add(pl); L.objs.push(pl); E.tween(pl.position, { y: TOP - 0.07 }, 380); await wait(55); }
+    A.enabled = false; levelDone(); for (let i = 0; i < 15; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 1.6), new THREE.MeshStandardMaterial({ color: 0x9a6b3f })); pl.castShadow = true; pl.position.set(-4.0 + i * 0.57, 4, 0); sc.add(pl); L.objs.push(pl); E.tween(pl.position, { y: TOP - 0.07 }, 380); await wait(55); }
     bridgeCol.off = false; if (flagModel) { const f = flagModel.clone(true); fitTo(f, 1.8, 'y'); f.position.set(RX + 2.6, 0, -2.4); sitOn(f, TOP); sc.add(f); L.objs.push(f); }
     burst(E, new THREE.Vector3(RX, 2, 0), 0xffe08a, 90); L.score += 400; L.msg = 'ok|' + S.mDone; hud(); await wait(1400);
     if (!GM.running) return; if (L.level + 1 >= LV.length) { GM.running = false; endScreen(L.score, S.mEnd(L.coins, L.mistakes), S.mShare(L.score), L.review.slice(0, 8), L.mistakes <= 1 ? 3 : L.mistakes <= 4 ? 2 : 1); return; }
@@ -750,7 +780,7 @@ function gOncall(cv) {
   const close = (inc, ok, why) => { learn(inc.g, ok); L.inc = L.inc.filter((x) => x !== inc); A.picks = A.picks.filter((x) => x !== inc.tk); sc.remove(inc.tk); inc.r.panel.material.opacity = 0; L.done++; if (ok) { L.res++; L.score += Math.round(300 + inc.left * 25); burst(E, new THREE.Vector3(inc.r.front.x, 2, inc.r.front.z), 0x2fae74, 40); L.msg = 'ok|' + S.gResolved(inc.id, C[inc.g.p]); } else { L.lives--; L.review.push(inc.g); shake(E, 0.3, 500); for (let i = 0; i < 12; i++) L.smoke.push(Object.assign(new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, opacity: 0.5, depthWrite: false })), { userData: { life: 2 + Math.random() } })); L.smoke.slice(-12).forEach((s) => { s.position.set(inc.r.front.x - inc.r.side * 0.4, 2.4, inc.r.front.z + (Math.random() - 0.5)); s.scale.set(0.7, 0.7, 1); sc.add(s); }); L.msg = 'no|' + S.gWasTeam(why, C[inc.g.p]); if (L.lives <= 0) return end(); } if (L.done >= LV[L.level].n) return nextLevel(); hud(); };
   const smokeTex = ctex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(200,200,210,.6)'); g.addColorStop(1, 'rgba(200,200,210,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
   const handoff = (tk, d) => { A.carry = null; tk.userData.carried = false; const inc = tk.userData.inc; const ok = inc.g.p === d.k; if (ok) { const s0 = d.glow.intensity; d.glow.intensity = 3; setTimeout(() => { d.glow.intensity = s0; }, 400); } close(inc, ok, S.gEscalated); };
-  const nextLevel = async () => { A.enabled = false; [...L.inc].forEach((i) => { sc.remove(i.tk); i.r.panel.material.opacity = 0; }); L.inc = []; A.picks = []; if (L.level + 1 >= LV.length) return end(true); L.level++; L.done = 0; L.lives = Math.min(3, L.lives + 1); setupLevel(); A.spawn(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
+  const nextLevel = async () => { A.enabled = false; levelDone(); [...L.inc].forEach((i) => { sc.remove(i.tk); i.r.panel.material.opacity = 0; }); L.inc = []; A.picks = []; if (L.level + 1 >= LV.length) return end(true); L.level++; L.done = 0; L.lives = Math.min(3, L.lives + 1); setupLevel(); A.spawn(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; hud(); } };
   const setupLevel = () => { const dark = LV[L.level].dark; amb.intensity = dark ? 0.08 : 0.7; ceil.forEach((c) => { if (c.isLight) c.intensity = dark ? 0.02 : 0.4; else c.visible = !dark; }); A.flash.intensity = dark ? 3.2 : 0; };
   const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; endScreen(L.score, (won ? S.gWon : S.reached(L.level + 1)) + S.gEnd(L.res), S.gShare(L.score, L.res), L.review.slice(0, 8), won ? 3 : L.level); };
   let blink = 0;
@@ -814,7 +844,7 @@ function gTerminal(cv) {
     else { L.streak = 0; L.lives--; tok.position.copy(tok.userData.home); shake(E, 0.15, 300); glow.color.set(0xff4060); setTimeout(() => glow.color.set(0x55ff9a), 500); const right = L.q.kind === 'cloud' ? C[L.q.answer] : L.q.answer; screen([{ t: S.tErr(right), c: '#ff5a6a' }, { t: L.q.text }]); L.msg = 'no|' + S.tWrong(right); L.review.push(L.q.kind === 'cloud' ? L.q.g : (capGotchas(L.q.c.id, L.q.b)[0] || null)); if (L.lives <= 0) return end(); setTimeout(() => { if (GM.running) ask(); }, RM() ? 0 : 1200); }
     hud();
   };
-  const nextLevel = async () => { A.enabled = false; if (L.level + 1 >= LV.length) return end(true); L.level++; L.n = 0; L.lives = Math.min(3, L.lives + 1); A.spawn(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; ask(); } };
+  const nextLevel = async () => { A.enabled = false; levelDone(); if (L.level + 1 >= LV.length) return end(true); L.level++; L.n = 0; L.lives = Math.min(3, L.lives + 1); A.spawn(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; ask(); } };
   const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; screen([{ t: '$ shutdown -h now', c: '#8a8a8a' }]); endScreen(L.score, (won ? S.tWon : S.reached(L.level + 1)) + S.tEnd(L.streak), S.tShare(L.score, L.level + 1), L.review.filter(Boolean).slice(0, 8), won ? 3 : L.level); };
   A.onTick = (dt, t) => {
     slot.rotation.z += dt; L.tokens.forEach((tok, i) => { tok.userData.cube.rotation.y += dt * 1.5; if (tok.userData.carried) return; const lv = LV[L.level]; if (lv && lv.orbit && !lv.risers) { tok.userData.ang += dt * 0.35; tok.position.x = Math.cos(tok.userData.ang) * 3.6; tok.position.z = Math.sin(tok.userData.ang) * 2.6 + 0.4; } tok.position.y = tok.userData.home.y + Math.sin(t * 2 + i) * 0.12; });
@@ -840,7 +870,7 @@ document.addEventListener('click', (e) => {
   if (d.tutskip != null) { e.stopImmediatePropagation(); endTutorial(true); return; }
   if (d.gsetclose != null) { e.stopImmediatePropagation(); closeSettings(); return; }
   if (d.gpause != null || d.gresume != null) { e.stopImmediatePropagation(); setPause(d.gpause != null); return; }
-  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
+  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; GM.sessLv = []; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
   if (d.gshare != null) { e.stopImmediatePropagation(); return copy(d.gshare, S.copied); }
 }, true);
 
@@ -895,7 +925,7 @@ document.addEventListener('click', (e) => {
 export function initPlay(data) {
   G = data.g; D = { caps: data.caps }; CAPS = Object.fromEntries(data.caps.map((c) => [c.id, c])); AB = data.base; NAMES = data.names; S = STR[data.lang] || STR.es; nameGames();
   document.querySelectorAll('.gcard').forEach((c) => { const on = c.dataset.game === GM.id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); const em = c.querySelector('em'); if (em) em.textContent = cardMeta(c.dataset.game); });
-  window.__play = GM; GM.AU = AU; // gancho de lectura para las pruebas end-to-end
+  applyHC(); window.__play = GM; GM.AU = AU; // gancho de lectura para las pruebas end-to-end
   renderLearning(); renderDaily();
   const st = document.getElementById('stage3');
   if (st && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); mountGame(); } }, { rootMargin: '400px' }); io.observe(st); }
