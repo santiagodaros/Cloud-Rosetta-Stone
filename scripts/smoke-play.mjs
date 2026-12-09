@@ -27,7 +27,7 @@ async function waitForServer(url, ms = 30000) {
   throw new Error(`El preview no respondió en ${url}`);
 }
 
-const server = spawn('pnpm', ['exec', 'astro', 'preview', '--port', String(PORT)], { stdio: ['ignore', 'ignore', 'inherit'], detached: true });
+const server = spawn('pnpm', ['exec', 'astro', 'preview', '--port', String(PORT), '--ignore-lock'], { stdio: ['ignore', 'ignore', 'inherit'], detached: true });
 const stop = () => { try { process.kill(-server.pid); } catch {} };
 process.on('exit', stop);
 
