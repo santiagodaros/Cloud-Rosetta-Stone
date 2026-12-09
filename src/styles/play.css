@@ -204,3 +204,13 @@
 .play.hc .pbtn{background:#000;border-color:#fff}
 .play.hc .hudrow{color:var(--tx)}
 .play.hc .chip,.play.hc .btn{border-width:2px}
+
+/* Logros */
+.play .achs{display:grid;gap:8px}
+.play .achs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.play .achs li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px dashed var(--b2);border-radius:12px}
+.play .achs li.on{border-style:solid;border-color:#e3b341}
+.play .achs li:not(.on)>span:first-child{color:var(--dim)}
+.play .achs li>span:first-child{font-size:18px;line-height:1.1;color:#e3b341}
+.play .achs li b{display:block;font-size:13.5px}
+.play .achs li small{display:block;font-size:12px;color:var(--dim);line-height:1.35}
