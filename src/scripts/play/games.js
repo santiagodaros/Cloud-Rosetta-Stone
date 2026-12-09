@@ -53,6 +53,7 @@ const fxOn = () => !RM() && set().fx;
 const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   flash: '<path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',
@@ -124,10 +125,14 @@ const lookOk = (l) => { const e = LOOKS.find((x) => x[0] === l); return !!e && t
 const curLook = () => { const l = set().look; return lookOk(l) ? l : 'none'; };
 // Dificultad: t multiplica los tiempos límite y los intervalos; s, las velocidades.
 const DIFFS = { easy: { t: 1.5, s: 0.72 }, normal: { t: 1, s: 1 }, hard: { t: 0.8, s: 1.25 } };
-const diffK = () => (DIFFS[set().diff] ? set().diff : 'normal');
+const diffK = () => (GM.daily ? 'normal' : DIFFS[set().diff] ? set().diff : 'normal'); // el desafío del día se juega en Normal para todos
 const DF = () => DIFFS[diffK()];
 // Logros: se guardan con la fecha en que se consiguieron.
-const ACH = ['first', 'all4', 'three', 'fast', 'hard', 'allstars', 'sage', 'pad'];
+const ACH = ['first', 'all4', 'three', 'fast', 'hard', 'allstars', 'sage', 'pad', 'daily'];
+/** RNG determinista (FNV-1a + mulberry32): el desafío del día saca las mismas advertencias para todos. */
+function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } let a = h >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/** Etiquetas que se atenúan cuando quedan pegadas a la cámara (no tapan la escena). */
+const FADE = new Set();
 function unlockAch(id) {
   const all = store.get('ach', {}); if (all[id]) return false;
   all[id] = new Date().toISOString().slice(0, 10); store.set('ach', all);
@@ -236,12 +241,15 @@ function shake(E, amt = 0.25) { if (!fxOn()) return; E.trauma = Math.min(1, E.tr
 
 function startScreen() {
   const g = GAMES.find((x) => x[0] === GM.id);
-  return `<div class="ovc"><span class="k2" style="margin:0">${g[1]}${best(g[0]) ? ' · ' + S.bestShort + ' ' + NF(best(g[0])) : ''}</span><h2>${esc(g[2])}</h2><p>${S.how[GM.id]} ${S.mv}</p><div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('flash')}${S.start}</button><button type="button" class="btn" data-gset>${ic('gear')}${S.settings}</button></div></div>`;
+  return `<div class="ovc"><span class="k2" style="margin:0">${g[1]}${best(g[0]) ? ' · ' + S.bestShort + ' ' + NF(best(g[0])) : ''}</span><h2>${esc(g[2])}</h2><p>${S.how[GM.id]} ${S.mv}</p><div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('flash')}${S.start}</button><button type="button" class="btn" data-gdaily title="${esc(S.dailyHint)}">${ic('calendar')}${S.dailyBtn}</button><button type="button" class="btn" data-gset>${ic('gear')}${S.settings}</button></div>${dailyBest(g[0]) ? `<p class="dch">${S.dailyBest(NF(dailyBest(g[0])))}</p>` : ''}</div>`;
 }
+/** Récord del desafío de hoy por juego (se reinicia al cambiar el día). */
+const dailyBest = (id) => { const d = store.get('dch', {}); return d.day === dayKey(new Date()) ? d.best?.[id] || 0 : 0; };
+const setDailyBest = (id, v) => { const today = dayKey(new Date()); let d = store.get('dch', {}); if (d.day !== today) d = { day: today, best: {} }; d.best = d.best || {}; const rec = v > (d.best[id] || 0); if (rec) d.best[id] = v; store.set('dch', d); return rec; };
 async function mountGame() {
   if (GM.eng) { GM.eng.dispose(); GM.eng = null; }
   if (GM.cleanup) { GM.cleanup(); GM.cleanup = null; }
-  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false; endTutorial(false);
+  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false; endTutorial(false); GM.daily = null; FADE.clear(); hideWhy();
   const cv = document.getElementById('c3'); if (!cv) return;
   const ov = document.getElementById('ov'); ov.hidden = false;
   document.getElementById('hud2').innerHTML = '';
@@ -255,7 +263,9 @@ async function mountGame() {
   try { GM.eng = ({ enrutador: gRouter, migracion: gIsland, guardia: gOncall, terminal: gTerminal })[GM.id](cv); } catch (e) { console.error(e); document.getElementById('nogl').hidden = false; }
 }
 function endScreen(score, lines, share, review, stars) {
+  hideWhy();
   GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]); AU.music.stop(); AU.sfx.win(); endTutorial(false);
+  const dRec = GM.daily ? setDailyBest(GM.id, score) : false; if (GM.daily) { unlockAch('daily'); share = S.dailyShare(GM.daily) + share; }
   const rec = setBest(GM.id, score); stars = Math.max(0, Math.min(3, stars | 0)); const ts0 = totalStars(); setStars(GM.id, stars); const ts1 = totalStars();
   const unl = LOOKS.filter(([, n]) => n > 0 && ts0 < n && ts1 >= n).map(([l]) => S.look[l]);
   const played = store.get('played', {}); played[GM.id] = 1; store.set('played', played);
@@ -263,14 +273,14 @@ function endScreen(score, lines, share, review, stars) {
   const ov = document.getElementById('ov'); if (!ov) return;
   const lv = (GM.sessLv || []).length ? `<div class="lvt"><span class="k2">${S.lvTitle}${diffK() !== 'normal' ? ' · ' + S.diff[diffK()] : ''}</span>${GM.sessLv.map((r) => `<span class="${r.rec ? 'rec' : ''}">${S.lvRow(r.lvl + 1)} · <b>${fmtT(r.t)}</b> · ${r.tut ? S.lvTut : r.rec ? '★ ' + S.lvNew : S.lvBest(fmtT(r.prev))}</span>`).join('')}</div>` : '';
   const learned = GM.sessNew ? `<p class="lrn">${S.learned(GM.sessNew, progStats().dom)}</p>` : '';
-  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div><p>${lines}</p>${lv}${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
-    <div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('refresh')}${S.again}</button><button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
+  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div>${GM.daily ? `<p class="dch">${S.dailyBtn} · ${S.dailyEnd(NF(dailyBest(GM.id)), dRec)}</p>` : ''}<p>${lines}</p>${lv}${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
+    <div class="chips" style="justify-content:center"><button type="button" class="btn pri" ${GM.daily ? 'data-gdaily' : 'data-gstart'}>${ic('refresh')}${S.again}</button><button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
   ov.hidden = false;
   const h = document.getElementById('hud2');
   if (h) h.innerHTML = review && review.length ? `<div class="review"><p class="k2">${S.toReview}</p>${review.map((g) => `<details class="g"><summary><span class="t">${pm(g.p)} ${esc(g.t)}</span><span class="pill">${C[g.p]}</span></summary><div class="bd"><p>${esc(g.b)}</p>${g.href ? `<p><a href="${esc(g.href)}">${S.seeArch}</a></p>` : ''}<span class="src">${g.src.slice(0, 1).map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, ''))}</a>`).join('')}</span></div></details>`).join('')}</div>` : '';
   renderLearning();
   document.querySelectorAll('.gcard em').forEach((em, i) => { const id = GAMES[i][0]; em.textContent = cardMeta(id); });
-  const b = ov.querySelector('[data-gstart]'); if (b) b.focus({ preventScroll: true });
+  const b = ov.querySelector('[data-gstart],[data-gdaily]'); if (b) b.focus({ preventScroll: true });
 }
 
 
@@ -356,7 +366,7 @@ addEventListener('gamepadconnected', () => {
   const tick = () => {
     const gp = readPad('menu'); if (!gp) { padLoop = 0; return; }
     if (gp.start && GM.running && !GM.setOpen) setPause(!(GM.eng && GM.eng.paused));
-    else if (gp.jump && !GM.setOpen) { const b = document.querySelector('#ov:not([hidden]) [data-gstart], #ov:not([hidden]) [data-gresume]'); if (b) b.click(); }
+    else if (gp.jump && !GM.setOpen) { const b = document.querySelector('#ov:not([hidden]) [data-gstart], #ov:not([hidden]) [data-gresume]') || document.querySelector('#ov:not([hidden]) [data-gdaily]'); if (b) b.click(); }
     padLoop = requestAnimationFrame(tick);
   };
   padLoop = requestAnimationFrame(tick);
@@ -448,7 +458,7 @@ function makeAvatar(E, cv, o) {
     const p = A.nearest(A.picks.filter((p) => !p.userData.done && !p.userData.carried && (!p.userData.can || p.userData.can())), 1.5); if (p) return S.grab + (p.userData.name || '');
     const z = A.nearest(A.zones.filter((z) => z.act && (!z.active || z.active())), 1.9); return z ? (z.label ? z.label() : '') : '';
   };
-  const camBase = new THREE.Vector3(); const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), camPos = new THREE.Vector3();
+  const fadeV = new THREE.Vector3(); const camBase = new THREE.Vector3(); const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), camPos = new THREE.Vector3();
   A.update = (dt, t, rdt) => {
     A.cols.forEach((c) => { if (c.move) c.move(t, c); });
     const gp = readPad('game');
@@ -486,6 +496,7 @@ function makeAvatar(E, cv, o) {
     camPos.set(A.pos.x - Math.cos(A.yaw) * o.camDist * kf, A.pos.y + o.camH * kf, A.pos.z - Math.sin(A.yaw) * o.camDist * kf);
     if (!A.camInit) { camBase.copy(camPos); A.camInit = true; }
     camBase.lerp(camPos, 1 - Math.pow(0.001, dt)); cam.position.copy(camBase); cam.lookAt(A.pos.x + Math.cos(A.yaw) * 1.5, A.pos.y + 1, A.pos.z + Math.sin(A.yaw) * 1.5);
+    FADE.forEach((s) => { if (!s.parent) return; s.getWorldPosition(fadeV); const d = fadeV.distanceTo(cam.position); s.material.opacity = d < 2.4 ? 0.15 : d < 4.4 ? 0.15 + ((d - 2.4) / 2) * 0.85 : 1; });
     if (E.trauma > 0) { E.trauma = Math.max(0, E.trauma - 1.5 * rdt); const sh = E.trauma * E.trauma, f = t * 31; cam.position.x += 0.5 * sh * noise1(f, 1); cam.position.y += 0.5 * sh * noise1(f, 2); cam.rotation.z += 0.08 * sh * noise1(f, 3); }
     if (E.kick > 0) { E.kick *= Math.pow(0.004, rdt); if (E.kick < 0.05) E.kick = 0; cam.fov = E.fov0 + E.kick; cam.updateProjectionMatrix(); }
     const L = GM.L; if (L && typeof L.score === 'number') { if (A.lastScore != null && L.score > A.lastScore && GM.running) popup(E, A.pos, '+' + NF(L.score - A.lastScore)); A.lastScore = L.score; }
@@ -524,7 +535,7 @@ function hud3p(stats, msg, keysHint, quick) {
 }
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-quick]'); if (!t || !GM.running || !GM.quick) return; e.stopImmediatePropagation(); const q = GM.quick[+t.dataset.quick]; if (q && q.run) q.run(); }, true);
 function floorBox(E, x, z, w, d, top, matOpts) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), new THREE.MeshStandardMaterial(Object.assign({ color: 0x777777, roughness: 0.8 }, matOpts || {}))); m.position.set(x, top - 0.2, z); m.receiveShadow = true; m.castShadow = true; E.sc.add(m); return { mesh: m, col: { t: 'box', x, z, hw: w / 2, hd: d / 2, top } }; }
-function holoLabel(text, color, w) { return textSprite(text, { w: w || 560, size: 44, lines: 3, bg: color, fg: '#fff', border: 'rgba(255,255,255,.45)', scale: 0.0048 }); }
+function holoLabel(text, color, w) { const s = textSprite(text, { w: w || 560, size: 44, lines: 3, bg: color, fg: '#fff', border: 'rgba(255,255,255,.45)', scale: 0.0048 }); FADE.add(s); return s; }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, RM() ? 0 : ms));
 
@@ -537,6 +548,7 @@ function learn(g, ok, mark) {
   if (!g) return;
   if (mark !== false) { remember(g, ok); renderLearning(); }
   GM.why = { g, ok }; SFX[ok ? 'ok' : 'no'](); react(ok);
+  if (!ok && GM.running) whyToast(g);
 }
 /** Respuesta física a un acierto o error: Nubi reacciona y el motor hace hitstop, sacudón o kick de FOV. */
 function react(ok) { GM.reacts = (GM.reacts || 0) + 1; if (GM.A && GM.A.react) GM.A.react(ok); if (GM.eng && GM.eng.feel) GM.eng.feel(ok); }
@@ -544,13 +556,22 @@ const clip = (t, n) => { t = String(t || ''); if (t.length <= n) return t; const
 function whyCard(g, ok) {
   return `<div class="why ${ok ? 'ok' : 'no'}"><span class="wk">${ok ? S.whyOk : S.whyNo} · ${pm(g.p)} ${C[g.p]}</span><b>${esc(g.t)}</b><p>${esc(clip(g.b, 260))}</p><span class="lk">${g.href ? `<a href="${esc(g.href)}">${S.linkArch}</a>` : ''}${g.capHref ? `<a href="${esc(g.capHref)}">${S.linkDict}</a>` : ''}${g.src && g.src[0] ? `<a href="${esc(g.src[0])}" target="_blank" rel="noopener">${S.linkDocs}</a>` : ''}</span></div>`;
 }
+/** Al errar: la explicación aparece dentro del juego unos segundos; "Leer más" pausa y la muestra entera. */
+function whyToast(g) {
+  const st = document.getElementById('stage3'); if (!st) return;
+  st.querySelectorAll('.why3').forEach((x) => x.remove()); clearTimeout(GM.whyT);
+  const el = document.createElement('div'); el.className = 'why3'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span class="wk">${S.whyTitle} · ${pm(g.p)} ${C[g.p]}</span><b>${esc(clip(g.t, 90))}</b><span class="wb">${esc(clip(g.b, 150))}</span><button type="button" data-whymore>${S.whyMore}</button>`;
+  st.appendChild(el); GM.whyT = setTimeout(() => el.remove(), 9000);
+}
+function hideWhy() { clearTimeout(GM.whyT); document.querySelectorAll('.why3').forEach((x) => x.remove()); }
 function whyHTML() { const w = GM.why; return w && w.g ? whyCard(w.g, w.ok) : ''; }
 function progStats() { const per = mastery(memGet(), G, K); return { per, dom: per.reduce((a, r) => a + r.mastered, 0), bad: per.reduce((a, r) => a + r.review, 0) }; }
 /* Pausa: congela la simulación (los timers de los juegos corren con el dt del motor). */
 function showPauseBtn(on) { const b = document.getElementById('gpause'); if (b) b.hidden = !on; }
 function setPause(on) {
   const E = GM.eng; if (!E) return; if (on && !GM.running) return;
-  E.paused = on; if (GM.A) GM.A.keys = {}; AU.music.pause(on);
+  E.paused = on; if (GM.A) GM.A.keys = {}; AU.music.pause(on); if (on) hideWhy();
   const ov = document.getElementById('ov'); if (!ov) return;
   if (on) { ov.innerHTML = `<div class="ovc"><span class="k2" style="margin:0">${S.pause}</span><h2>${esc(GAMES.find((x) => x[0] === GM.id)[1])}</h2><div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gresume>${ic('flash')}${S.resume}</button><button type="button" class="btn" data-gset>${ic('gear')}${S.settings}</button></div></div>`; ov.hidden = false; const b = ov.querySelector('[data-gresume]'); if (b) b.focus({ preventScroll: true }); }
   else if (GM.running) ov.hidden = true;
@@ -641,6 +662,7 @@ function lifeStr(n) { return '♥'.repeat(Math.max(0, n)) + '♡'.repeat(Math.ma
 function shortTitle(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 /** Próxima advertencia: repaso espaciado (primero lo que fallaste) y foco en tu nube de origen. */
 function pickG(used) {
+  if (GM.daily && GM.drng) { const pool = G.filter((g) => !used.has(g.key)); const src = pool.length ? pool : G; const g = src[Math.floor(GM.drng() * src.length)]; used.add(g.key); return g; }
   const m = memGet(); const pool = G.filter((g) => !used.has(g.key)); const src = pool.length ? pool : G; const o = origin() || undefined;
   const i = pickIndex(src.map((g) => weight(g, m[g.key], o, o ? NAMES[o] : [])), Math.random);
   used.add(src[i].key); return src[i];
@@ -894,9 +916,10 @@ document.addEventListener('click', (e) => {
   if (d.gset != null) { e.stopImmediatePropagation(); openSettings(); return; }
   if (d.tutreset != null) { e.stopImmediatePropagation(); store.set('tut', {}); toast(S.tutReset); return; }
   if (d.tutskip != null) { e.stopImmediatePropagation(); endTutorial(true); return; }
+  if (d.whymore != null) { e.stopImmediatePropagation(); const w = GM.why; e.target.closest('.why3')?.remove(); if (!w || !GM.running) return; setPause(true); const c = document.querySelector('#ov .ovc'); if (c) c.querySelector('h2').insertAdjacentHTML('afterend', whyCard(w.g, w.ok)); return; }
   if (d.gsetclose != null) { e.stopImmediatePropagation(); closeSettings(); return; }
   if (d.gpause != null || d.gresume != null) { e.stopImmediatePropagation(); setPause(d.gpause != null); return; }
-  if (d.gstart != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.why = null; GM.sessNew = 0; GM.sessLv = []; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
+  if (d.gstart != null || d.gdaily != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.daily = d.gdaily != null ? dayKey(new Date()) : null; GM.drng = GM.daily ? seeded(GM.daily + ':' + GM.id) : null; GM.why = null; GM.sessNew = 0; GM.sessLv = []; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
   if (d.gshare != null) { e.stopImmediatePropagation(); return copy(d.gshare, S.copied); }
 }, true);
 
