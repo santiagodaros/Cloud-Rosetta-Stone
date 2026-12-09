@@ -161,7 +161,7 @@ const btn = 'inline-flex min-h-9 items-center rounded-lg border border-line bg-s
             saveJson(STORAGE_KEY, [...checked]);
             updateStatus();
           });
-          const text = el('span', 'font-medium');
+          const text = el('span', 'min-w-0 font-medium [overflow-wrap:anywhere]');
           if (it.tag) text.append(el('span', 'mr-1 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-semibold', it.tag));
           text.append(it.text);
           label.append(box, text);

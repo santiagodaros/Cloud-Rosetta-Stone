@@ -468,23 +468,14 @@ a.lc-card:hover {
   border-radius: 980px;
   padding: 3px;
   gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
   max-width: 100%;
 }
-.lc-tabs.fade-r {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
-}
-.lc-tabs.fade-l {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px);
-  mask-image: linear-gradient(90deg, transparent, #000 40px);
-}
-.lc-tabs.fade-l.fade-r {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
-}
 .lc-tab {
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
   min-height: 40px;
   padding: 0 14px;
   border-radius: 980px;
@@ -509,6 +500,111 @@ a.lc-card:hover {
   background: var(--c-thumb);
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18);
   opacity: 1;
+}
+/* Grupos con desplegable (Herramientas, Aprender): botón + menú de tarjetas. */
+.lc-dd {
+  position: relative;
+  display: flex;
+}
+.lc-chev {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 180ms var(--ease);
+}
+.lc-tab[aria-expanded='true'] .lc-chev {
+  transform: rotate(180deg);
+}
+.lc-ddm {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  width: 280px;
+  padding: 6px;
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  background: var(--c-surface);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+.lc-ddm[hidden] {
+  display: none;
+}
+.lc-ddm a,
+.lc-menu a {
+  display: grid;
+  gap: 1px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  color: var(--c-text);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 120ms var(--ease);
+}
+.lc-ddm a span,
+.lc-menu a span {
+  font-size: 12.5px;
+  color: var(--c-muted);
+}
+.lc-ddm a:hover,
+.lc-menu a:hover {
+  background: var(--c-seg);
+  text-decoration: none;
+}
+.lc-ddm a[aria-current='page'],
+.lc-menu a[aria-current='page'] {
+  background: var(--c-seg);
+  box-shadow: inset 3px 0 0 var(--c-accent);
+}
+/* Mobile: las secciones van en una lista (popover) detrás del botón de menú. */
+.lc-menubtn {
+  display: none !important;
+}
+.lc-menu {
+  position: fixed;
+  inset: auto;
+  top: 60px;
+  right: 16px;
+  margin: 0;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  background: var(--c-bg, var(--c-bar));
+  color: var(--c-text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.lc-menu:popover-open {
+  display: grid;
+  gap: 4px;
+}
+.lc-menu .lc-mtop {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+}
+.lc-mgroup {
+  display: grid;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--c-border);
+}
+.lc-mgroup p {
+  margin: 0;
+  padding: 0 12px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-muted);
 }
 /* Con JS, la pastilla es un elemento aparte (lc-thumb) que la view transition desliza. */
 .lc-tabs {
@@ -727,13 +823,12 @@ a.lc-card:hover {
 .lc-foot a:hover {
   color: var(--c-text);
 }
-@media (max-width: 860px) {
+@media (max-width: 760px) {
   .lc-tabs {
-    order: 3;
-    width: 100%;
+    display: none;
   }
-  .lc-tab {
-    flex: 1 0 auto;
+  .lc-menubtn {
+    display: flex !important;
   }
 }
 @media (max-width: 520px) {
