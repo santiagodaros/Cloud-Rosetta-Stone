@@ -17,7 +17,7 @@ const sw = (base: string) => `'use strict';
 const BASE = ${JSON.stringify(base)};
 const PAGES = 'lc-pages-v1';
 const ASSETS = 'lc-assets-v1';
-const SHELL = [BASE, BASE + 'es/offline/', BASE + 'en/offline/', BASE + 'favicon.svg', BASE + 'manifest.webmanifest'];
+const SHELL = [BASE, BASE + 'es/offline/', BASE + 'en/offline/', BASE + 'favicon.svg?v=2', BASE + 'manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(PAGES).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

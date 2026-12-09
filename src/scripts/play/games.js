@@ -45,7 +45,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('nube-a-nube:' + k, JSON.stringify(v)); } catch (e) {} },
 };
 /* Ajustes del jugador. `sound` es el interruptor general de siempre (clave 'sfx'). */
-const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null, look: 'none', contrast: null };
+const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null, look: 'none', contrast: null, diff: 'normal' };
 const set = () => { const s = Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) }); if (s.autocam == null) s.autocam = matchMedia('(pointer: coarse)').matches; if (s.contrast == null) s.contrast = matchMedia('(prefers-contrast: more)').matches; return s; };
 /* autocam: por defecto, prendida en pantallas táctiles (donde girar la cámara arrastrando es incómodo). */
 /** Sacudón, hitstop, FOV y puntos flotantes: se apagan con reduced motion o desde Ajustes. */
@@ -122,13 +122,26 @@ const LOOKS = [['none', 0], ['scarf', 3], ['antenna', 6], ['cape', 9], ['gold', 
 const totalStars = () => Object.values(store.get('stars', {})).reduce((a, n) => a + (n | 0), 0);
 const lookOk = (l) => { const e = LOOKS.find((x) => x[0] === l); return !!e && totalStars() >= e[1]; };
 const curLook = () => { const l = set().look; return lookOk(l) ? l : 'none'; };
+// Dificultad: t multiplica los tiempos límite y los intervalos; s, las velocidades.
+const DIFFS = { easy: { t: 1.5, s: 0.72 }, normal: { t: 1, s: 1 }, hard: { t: 0.8, s: 1.25 } };
+const diffK = () => (DIFFS[set().diff] ? set().diff : 'normal');
+const DF = () => DIFFS[diffK()];
+// Logros: se guardan con la fecha en que se consiguieron.
+const ACH = ['first', 'all4', 'three', 'fast', 'hard', 'allstars', 'sage', 'pad'];
+function unlockAch(id) {
+  const all = store.get('ach', {}); if (all[id]) return false;
+  all[id] = new Date().toISOString().slice(0, 10); store.set('ach', all);
+  toast(S.achGot(S.ach[id][0])); try { AU.sfx.coin(); } catch (e) {}
+  renderLearning(); return true;
+}
 // Récords de tiempo por nivel (tiempo de juego real: sin pausas ni carteles). No cuentan los niveles con tutorial.
 const fmtT = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function levelDone() {
   if (!GM.L) return; const lvl = GM.L.level, t = GM.lt || 0; GM.sessLv = GM.sessLv || [];
   if (GM.lvlTut || t <= 0) { GM.sessLv.push({ lvl, t, tut: true }); return; }
-  const all = store.get('lvlbest', {}); const row = all[GM.id] || {}; const prev = row[lvl]; const rec = !prev || t < prev;
-  if (rec) { row[lvl] = +t.toFixed(2); all[GM.id] = row; store.set('lvlbest', all); }
+  const key = diffK() === 'normal' ? GM.id : GM.id + ':' + diffK(); const all = store.get('lvlbest', {}); const row = all[key] || {}; const prev = row[lvl]; const rec = !prev || t < prev;
+  if (rec) { row[lvl] = +t.toFixed(2); all[key] = row; store.set('lvlbest', all); }
+  if (t < 15) unlockAch('fast');
   GM.sessLv.push({ lvl, t, rec, prev });
 }
 const setStars = (id, n) => { const b = store.get('stars', {}); if (n > (b[id] || 0)) { b[id] = n; store.set('stars', b); } };
@@ -245,8 +258,10 @@ function endScreen(score, lines, share, review, stars) {
   GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]); AU.music.stop(); AU.sfx.win(); endTutorial(false);
   const rec = setBest(GM.id, score); stars = Math.max(0, Math.min(3, stars | 0)); const ts0 = totalStars(); setStars(GM.id, stars); const ts1 = totalStars();
   const unl = LOOKS.filter(([, n]) => n > 0 && ts0 < n && ts1 >= n).map(([l]) => S.look[l]);
+  const played = store.get('played', {}); played[GM.id] = 1; store.set('played', played);
+  unlockAch('first'); if (GAMES.every((g) => played[g[0]])) unlockAch('all4'); if (stars === 3) unlockAch('three'); if (stars === 3 && diffK() === 'hard') unlockAch('hard'); if (ts1 >= 12) unlockAch('allstars'); if (progStats().dom >= 10) unlockAch('sage');
   const ov = document.getElementById('ov'); if (!ov) return;
-  const lv = (GM.sessLv || []).length ? `<div class="lvt"><span class="k2">${S.lvTitle}</span>${GM.sessLv.map((r) => `<span class="${r.rec ? 'rec' : ''}">${S.lvRow(r.lvl + 1)} · <b>${fmtT(r.t)}</b> · ${r.tut ? S.lvTut : r.rec ? '★ ' + S.lvNew : S.lvBest(fmtT(r.prev))}</span>`).join('')}</div>` : '';
+  const lv = (GM.sessLv || []).length ? `<div class="lvt"><span class="k2">${S.lvTitle}${diffK() !== 'normal' ? ' · ' + S.diff[diffK()] : ''}</span>${GM.sessLv.map((r) => `<span class="${r.rec ? 'rec' : ''}">${S.lvRow(r.lvl + 1)} · <b>${fmtT(r.t)}</b> · ${r.tut ? S.lvTut : r.rec ? '★ ' + S.lvNew : S.lvBest(fmtT(r.prev))}</span>`).join('')}</div>` : '';
   const learned = GM.sessNew ? `<p class="lrn">${S.learned(GM.sessNew, progStats().dom)}</p>` : '';
   ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div><p>${lines}</p>${lv}${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
     <div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('refresh')}${S.again}</button><button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
@@ -336,7 +351,7 @@ function readPad(who) {
 // Fuera de la partida (o en pausa) el motor no corre: un sondeo liviano maneja Start y el botón A en los menús.
 let padLoop = 0;
 addEventListener('gamepadconnected', () => {
-  if (GM.A && GM.A.say) GM.A.say(S.padOn, 4200);
+  if (GM.A && GM.A.say) GM.A.say(S.padOn, 4200); if (GM.running) unlockAch('pad');
   if (padLoop) return;
   const tick = () => {
     const gp = readPad('menu'); if (!gp) { padLoop = 0; return; }
@@ -437,7 +452,8 @@ function makeAvatar(E, cv, o) {
   A.update = (dt, t, rdt) => {
     A.cols.forEach((c) => { if (c.move) c.move(t, c); });
     const gp = readPad('game');
-    if (A.enabled && GM.running) { GM.lt = (GM.lt || 0) + dt; if (GM.tut) GM.lvlTut = true; }
+    if (gp && GM.running && !GM.padAch) { GM.padAch = true; unlockAch('pad'); }
+    if (A.enabled && GM.running) { GM.lt = (GM.lt || 0) + (rdt || dt); if (GM.tut) GM.lvlTut = true; }
     if (hc) hcUpdate();
     if (A.enabled) {
       if (gp) { if (gp.jump) A.jumpQ = true; if (gp.act) A.act(); if (gp.rx) { const c = set(); A.yaw += gp.rx * dt * 2.4 * c.sens * (c.invert ? -1 : 1); } }
@@ -589,6 +605,8 @@ function settingsHTML() {
   return `<div class="ovc sets" role="dialog" aria-modal="true" aria-labelledby="sets-h"><h2 id="sets-h">${S.settings}</h2><div class="srows">
     ${sw('sound', S.setSound)}${rg('music', S.setMusic, pct(s.music), 0, 100)}${rg('sfx', S.setSfx, pct(s.sfx), 0, 100)}
     ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('autocam', S.setAutocam)}${sw('invert', S.setInvert)}${sw('contrast', S.setContrast)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
+    <label class="rg"><span>${S.setDiff}</span><select data-set="diff">${Object.keys(DIFFS).map((k) => `<option value="${k}" ${diffK() === k ? 'selected' : ''}>${S.diff[k]}</option>`).join('')}</select></label>
+    <p class="k2 shint">${S.diffHint}</p>
     <label class="rg"><span>${S.setLook}</span><select data-set="look">${LOOKS.map(([l, n]) => `<option value="${l}" ${curLook() === l ? 'selected' : ''} ${lookOk(l) ? '' : 'disabled'}>${S.look[l]}${lookOk(l) ? '' : ' · ' + S.lookLocked(n)}</option>`).join('')}</select></label>
     <p class="k2 shint">${S.lookHint(totalStars(), LOOKS[LOOKS.length - 1][1])}</p>
     <label class="rg"><span>${S.setQuality}</span><select data-set="quality">${['auto', 'high', 'low'].map((q) => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${S.quality[q]}</option>`).join('')}</select></label>
@@ -597,12 +615,12 @@ function settingsHTML() {
 function openSettings() {
   const ov = document.getElementById('ov'); if (!ov || GM.setOpen) return;
   if (GM.running && GM.eng && !GM.eng.paused) setPause(true);
-  GM.setPrev = ov.innerHTML; GM.setPrevHidden = ov.hidden; GM.setC = set().contrast; GM.setQ = set().quality; GM.setOpen = true;
+  GM.setPrev = ov.innerHTML; GM.setPrevHidden = ov.hidden; GM.setC = set().contrast; GM.setD = diffK(); GM.setQ = set().quality; GM.setOpen = true;
   ov.innerHTML = settingsHTML(); ov.hidden = false; const f = ov.querySelector('[data-set]'); if (f) f.focus({ preventScroll: true });
 }
 function closeSettings() {
   const ov = document.getElementById('ov'); if (!ov || !GM.setOpen) return; GM.setOpen = false;
-  if (!GM.running && (set().quality !== GM.setQ || set().contrast !== GM.setC) && THREE) { mountGame(); return; }
+  if (!GM.running && (set().quality !== GM.setQ || set().contrast !== GM.setC || diffK() !== GM.setD) && THREE) { mountGame(); return; }
   ov.innerHTML = GM.setPrev || ''; ov.hidden = !!GM.setPrevHidden;
   const b = ov.querySelector('[data-gresume],[data-gstart]'); if (b) b.focus({ preventScroll: true });
 }
@@ -648,6 +666,7 @@ function gRouter(cv) {
   const PX = [-4.5, 0, 4.5]; const portals = K.map((k, i) => { const g = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.1, 16, 48), new THREE.MeshBasicMaterial({ color: HX[k] })); ring.position.y = 1.3; g.add(ring); const disk = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40), new THREE.MeshBasicMaterial({ color: HX[k], transparent: true, opacity: 0.18, side: THREE.DoubleSide })); disk.position.y = 1.3; g.add(disk); const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.15, 32), new THREE.MeshStandardMaterial({ color: 0x1a1f2a, metalness: 0.6, roughness: 0.4 })); base.position.y = 0.08; g.add(base); const lab = textSprite(C[k], { w: 360, size: 72, lines: 1, bg: CLOUD_HEX(k), fg: '#fff', border: 'rgba(255,255,255,.5)', scale: 0.005 }); lab.position.y = 2.75; g.add(lab); g.position.set(PX[i], 0, -4.4); sc.add(g); return { k, g, ring, disk, pos: g.position }; });
   const L = { level: 0, ok: 0, lives: 3, score: 0, combo: 1, packets: [], used: new Set(), spawnIn: 1, review: [], msg: '', shuffleIn: 15 };
   const LV = [{ name: S.rLv[0], goal: 5, belts: 1, every: 5.5, speed: 1.0 }, { name: S.rLv[1], goal: 7, belts: 2, every: 4.4, speed: 1.3 }, { name: S.rLv[2], goal: 9, belts: 2, every: 3.6, speed: 1.55, shuffle: true }];
+  { const df = DF(); LV.forEach((l) => { l.every *= df.t; l.speed *= df.s; }); }
   portals.forEach((p) => A.zones.push({ pos: p.pos, accepts: (pk) => deliver(pk, p), label: () => S.rSend(C[p.k]) }));
   const spawn = () => {
     const lv = LV[L.level]; const lanes = belts.filter((b) => b.on); const b = lanes[Math.floor(Math.random() * lanes.length)];
@@ -712,7 +731,8 @@ function gIsland(cv) {
   })();
   const LV = [{ name: S.mLv[0], move: [] }, { name: S.mLv[1], move: [1] }, { name: S.mLv[2], move: [0, 1, 2], blink: 1 }];
   const L = { level: 0, placed: 0, score: 0, coins: 0, mistakes: 0, review: [], msg: '', objs: [] };
-  plats.forEach((c, i) => { c.move = (t) => { const lv = LV[L.level]; const old = c.mesh.position.clone(); if (lv && lv.move.includes(i)) { if (i === 1) c.mesh.position.z = c.base.z + Math.sin(t * 0.9) * 1.6; else c.mesh.position.x = c.base.x + Math.sin(t * 0.8 + i) * 0.7; } else c.mesh.position.set(c.base.x, c.base.y - 0.2, c.base.z); c.dx = c.mesh.position.x - old.x; c.dz = c.mesh.position.z - old.z; c.x = c.mesh.position.x; c.z = c.mesh.position.z; if (lv && lv.blink === i) { const on = Math.sin(t * 1.6) > -0.55; c.off = !on; c.mesh.visible = on || Math.sin(t * 30) > 0; } else { c.off = false; c.mesh.visible = true; } }; });
+  const dfS = DF().s;
+  plats.forEach((c, i) => { c.move = (t) => { const lv = LV[L.level]; const old = c.mesh.position.clone(); if (lv && lv.move.includes(i)) { const ts = t * dfS; if (i === 1) c.mesh.position.z = c.base.z + Math.sin(ts * 0.9) * 1.6; else c.mesh.position.x = c.base.x + Math.sin(ts * 0.8 + i) * 0.7; } else c.mesh.position.set(c.base.x, c.base.y - 0.2, c.base.z); c.dx = c.mesh.position.x - old.x; c.dz = c.mesh.position.z - old.z; c.x = c.mesh.position.x; c.z = c.mesh.position.z; if (lv && lv.blink === i) { const on = Math.sin(t * 1.6) > -0.55; c.off = !on; c.mesh.visible = on || Math.sin(t * 30) > 0; } else { c.off = false; c.mesh.visible = true; } }; });
   const crate = (text, color) => { const side = new THREE.MeshStandardMaterial({ color: 0xc8955c }); const face = new THREE.MeshStandardMaterial({ map: ctex(256, 256, (x, w, h) => { x.fillStyle = '#c8955c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8a5a2e'; x.lineWidth = 14; x.strokeRect(10, 10, w - 20, h - 20); x.beginPath(); x.moveTo(18, 18); x.lineTo(w - 18, h - 18); x.stroke(); x.fillStyle = color; x.fillRect(0, 0, w, 30); }) }); const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), [face, face, side, side, face, face]); m.castShadow = true; const s = holoLabel(text, color, 520); s.position.y = 0.95; m.add(s); return m; };
   const setup = () => {
     L.objs.forEach((o) => (o.parent || sc).remove(o)); L.objs = []; A.picks = []; A.zones = []; L.placed = 0; bridgeCol.off = true;
@@ -770,6 +790,7 @@ function gOncall(cv) {
   const racks = []; for (const side of [-1, 1]) for (let i = 0; i < 8; i++) { const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.6, 1.6), new THREE.MeshStandardMaterial({ color: 0x0d1016, metalness: 0.6, roughness: 0.35 })); body.position.y = 1.3; g.add(body); const leds = []; for (let u = 0; u < 20; u++) for (let c = 0; c < 4; c++) { const m = new THREE.Mesh(ledGeo, ledM[Math.random() < 0.6 ? 0 : 1]); m.position.set(-0.4 + c * 0.08, 0.25 + u * 0.11, 0.81); g.add(m); leds.push(m); } const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.5), new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0 })); panel.position.set(0, 1.3, 0.815); g.add(panel); g.position.set(side * 2.6, 0, 11 - i * 3.6); g.rotation.y = side * -Math.PI / 2; sc.add(g); racks.push({ g, leds, panel, side, front: new THREE.Vector3(side * 1.5, 0, 11 - i * 3.6) }); }
   const desks = K.map((k, i) => { const g = new THREE.Group(); const d = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 0.8), new THREE.MeshStandardMaterial({ color: 0x1b1f28 })); d.position.y = 0.45; g.add(d); const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.8), new THREE.MeshBasicMaterial({ map: ctex(512, 288, (x, w, h) => { x.fillStyle = '#05070c'; x.fillRect(0, 0, w, h); x.strokeStyle = CLOUD_HEX(k); x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = CLOUD_HEX(k); x.font = '700 56px Geist, system-ui'; x.textAlign = 'center'; x.fillText(S.gTeam(C[k]), w / 2, 130); x.fillStyle = '#8a8a8a'; x.font = '500 28px "Geist Mono", monospace'; x.fillText('on-call', w / 2, 200); }) })); scr.position.set(0, 1.5, -0.2); g.add(scr); const glow = new THREE.PointLight(HX[k], 0.8, 4); glow.position.set(0, 1.6, 0.6); g.add(glow); g.position.set(-1.9 + i * 1.9, 0, -17.4); sc.add(g); return { k, g, glow, pos: new THREE.Vector3(-1.9 + i * 1.9, 0, -16.6) }; });
   const LV = [{ name: S.gLv[0], n: 4, conc: 1, time: 32 }, { name: S.gLv[1], n: 6, conc: 2, time: 28 }, { name: S.gLv[2], n: 6, conc: 2, time: 26, dark: true }];
+  { const df = DF(); LV.forEach((l) => { l.time *= df.t; }); }
   const L = { level: 0, res: 0, done: 0, lives: 3, score: 0, inc: [], used: new Set(), review: [], msg: '', smoke: [] };
   desks.forEach((d) => A.zones.push({ pos: d.pos, accepts: (tk) => handoff(tk, d), label: (tk) => S.gHandoff(C[d.k]) }));
   const raise = () => {
@@ -822,6 +843,7 @@ function gTerminal(cv) {
   const slot = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 10, 32), new THREE.MeshBasicMaterial({ color: 0x55ff9a })); slot.rotation.x = Math.PI / 2; slot.position.set(0, 1.05, 0.5); crt.add(slot);
   const screen = (lines, color) => { sx.fillStyle = '#031007'; sx.fillRect(0, 0, 768, 576); sx.font = '500 34px "Geist Mono", monospace'; sx.textBaseline = 'top'; let y = 30; lines.forEach((l) => { sx.fillStyle = l.c || color || '#4dff9a'; sx.shadowColor = sx.fillStyle; sx.shadowBlur = 10; wrapLines(sx, l.t, 700, 4).forEach((w) => { sx.fillText(w, 34, y); y += 44; }); y += 8; }); sx.shadowBlur = 0; for (let i = 0; i < 576; i += 4) { sx.fillStyle = 'rgba(0,0,0,.2)'; sx.fillRect(0, i, 768, 2); } sT.needsUpdate = true; };
   const LV = [{ name: S.tLv[0], n: 4, kinds: ['cloud'], opts: 3 }, { name: S.tLv[1], n: 5, kinds: ['translate'], opts: 3, orbit: true }, { name: S.tLv[2], n: 5, kinds: ['cloud', 'translate'], opts: 4, orbit: true, risers: true, time: 30 }];
+  { const df = DF(); LV.forEach((l) => { if (l.time) l.time *= df.t; }); }
   const L = { level: 0, n: 0, lives: 3, score: 0, streak: 0, q: null, tokens: [], used: new Set(), review: [], msg: '', left: 0 };
   A.zones.push({ pos: new THREE.Vector3(0, 0, -3.4), accepts: (tok) => insert(tok), label: () => S.tInsert });
   const makeToken = (text, color) => { const g = new THREE.Group(); const cube = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.2 })); cube.castShadow = true; g.add(cube); const lab = holoLabel(text, typeof color === 'number' ? '#' + color.toString(16).padStart(6, '0') : color, 480); lab.position.y = 0.85; g.add(lab); g.userData = { name: text, cube }; return g; };
@@ -875,6 +897,12 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* ================= Progreso, medallas, nube de origen y repaso del día ================= */
+function achHTML() {
+  const got = store.get('ach', {}); const n = ACH.filter((a) => got[a]).length;
+  // Plegado por defecto: abierto agranda la tarjeta de progreso y estira la del repaso diario.
+  return `<details class="achs"${GM.achOpen ? ' open' : ''}><summary><span class="k2">${S.achTitle(n, ACH.length)}</span><span class="mini" aria-hidden="true">${ACH.map((a) => (got[a] ? '★' : '☆')).join('')}</span></summary><ul>${ACH.map((a) => `<li class="${got[a] ? 'on' : ''}" title="${esc(S.ach[a][1])}"><span aria-hidden="true">${got[a] ? '★' : '☆'}</span><span><b>${S.ach[a][0]}</b><small>${S.ach[a][1]}</small></span></li>`).join('')}</ul></details>`;
+}
+document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details.achs')) GM.achOpen = e.target.open; }, true);
 function renderLearning() {
   const el = document.getElementById('play-progress'); if (!el) return;
   const st = progStats(); const sfx = store.get('sfx', true); const o = origin();
@@ -883,7 +911,8 @@ function renderLearning() {
     <div class="origin" role="group" aria-label="${S.originLabel}"><span>${S.originFrom}</span>${[''].concat(K).map((k) => `<button type="button" class="chip" data-gorigin="${k}" aria-pressed="${o === k}">${k ? pm(k) + ' ' + C[k] : S.originNone}</button>`).join('')}</div>
     ${o ? `<p class="k2" style="margin:0">${S.originNote(K.filter((k) => k !== o).map((k) => C[k]), C[o])}</p>` : ''}
     <div class="pbars">${st.per.map((r) => `<div class="pr"><span>${pm(r.p)} ${C[r.p]}</span><span class="bar" role="img" aria-label="${S.barLabel(r.mastered, r.n, C[r.p])}"><i style="width:${r.n ? Math.max(r.mastered ? 3 : 0, Math.round((r.mastered / r.n) * 100)) : 0}%;background:${CSS_HX(r.p)}"></i></span><span class="n">${r.mastered}/${r.n}</span></div>`).join('')}</div>
-    ${medals.length ? `<div class="medals">${medals.map((r) => `<span class="medal"><span class="md ${r.m}" aria-hidden="true"></span>${C[r.p]} · ${S.medal[r.m]}<button type="button" class="chip" data-gmedal="${r.p}">${S.share}</button></span>`).join('')}</div>` : `<p class="k2" style="margin:0">${S.medalsHelp}</p>`}`;
+    ${medals.length ? `<div class="medals">${medals.map((r) => `<span class="medal"><span class="md ${r.m}" aria-hidden="true"></span>${C[r.p]} · ${S.medal[r.m]}<button type="button" class="chip" data-gmedal="${r.p}">${S.share}</button></span>`).join('')}</div>` : `<p class="k2" style="margin:0">${S.medalsHelp}</p>`}
+    ${achHTML()}`;
 }
 const DQ = { pending: null };
 function dailyState() {

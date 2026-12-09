@@ -537,24 +537,40 @@ main li a {
 .lc-iconbtn {
   background: var(--c-seg);
 }
-.lc-origin {
-  display: inline-flex;
+/* Preferencias (Mi nube, tema, idioma) en un panel nativo (popover): el header queda en una sola fila. */
+.lc-prefs {
+  position: fixed;
+  inset: auto;
+  top: 60px;
+  right: max(16px, calc((100vw - 1180px) / 2 + 22px));
+  margin: 0;
+  width: min(300px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  background: var(--c-bg, var(--c-bar));
+  color: var(--c-text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.lc-prefs:popover-open {
+  display: grid;
+  gap: 10px;
+}
+.lc-prow {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 6px 0 14px;
-  border-radius: 980px;
-  background: var(--c-seg);
+  justify-content: space-between;
+  gap: 12px;
   font-size: 13px;
   font-weight: 500;
   color: var(--c-muted);
 }
-.lc-origin select {
-  min-height: 36px;
+.lc-prow select {
+  min-height: 40px;
   border: 0;
   border-radius: 980px;
-  padding: 0 8px;
-  background: var(--c-thumb);
+  padding: 0 12px;
+  background: var(--c-seg);
   color: var(--c-text);
   font: inherit;
   font-weight: 600;
@@ -589,23 +605,8 @@ main li a {
   .lc-topin {
     padding: 8px 16px;
   }
-  .lc-topr {
-    width: 100%;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .lc-theme button,
-  .lc-lang a,
-  .lc-lang span,
-  .lc-iconbtn {
-    min-width: 38px;
-    min-height: 40px;
-  }
-  .lc-origin span {
-    display: none;
-  }
-  .lc-origin {
-    padding-left: 6px;
+  .lc-prefs {
+    top: 56px;
   }
 }
 

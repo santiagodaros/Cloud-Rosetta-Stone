@@ -41,6 +41,11 @@ const byCloud = Object.fromEntries(
   ]),
 ) as Record<Provider, { title: string; body: string; pattern: string; href: string }[]>;
 
+// Inicio según la nube de origen: cuántas advertencias tiene cada destino y un mini diccionario.
+const gotchaN = Object.fromEntries(PROVIDERS.map((p) => [p, allGotchas.filter((g) => g.provider === p).length])) as Record<Provider, number>;
+const others = (p: Provider) => PROVIDERS.filter((q) => q !== p);
+const pocket = ribbon.slice(0, 4);
+
 const featureHref: Record<string, string> = {
   compare: '#patterns',
   decide: decideHref(lang),
@@ -69,15 +74,60 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
 
 <Base lang={lang} title={`${BRAND.name} — ${s.patterns}`} description={s.tagline}>
   <section class="home-hero">
-    <div class="flex flex-wrap justify-center gap-2">
-      {PROVIDERS.map((p) => <span class={`lc-pchip ${pclass(p)}`}><span class="lc-pdot"></span>{PROVIDER_META[p].short}</span>)}
+    <div class="home-from" role="group" aria-labelledby="from-ask">
+      <span id="from-ask" class="home-from-q">{h.fromAsk}</span>
+      {
+        PROVIDERS.map((p) => (
+          <button type="button" class={`home-from-b ${pclass(p)}`} data-from-pick={p} aria-pressed="false">
+            <span class="lc-pdot"></span>
+            {PROVIDER_META[p].short}
+          </button>
+        ))
+      }
     </div>
     <h1 class="home-h1">{h.title.map((w, i) => <span class="hw" style={`animation-delay: ${i * 0.07}s`}>{w}</span>)}</h1>
     <p class="home-lead">{h.lead}</p>
+    <p class="home-you home-you-none">{h.fromHint}</p>
+    {
+      PROVIDERS.map((p) => {
+        const [a, b] = others(p);
+        return (
+          <p class={`home-you ${pclass(p)}`} data-for={p}>
+            <span class="lc-pdot"></span>
+            {h.fromLine(PROVIDER_META[p].short, PROVIDER_META[a].short, gotchaN[a], PROVIDER_META[b].short, gotchaN[b])}
+          </p>
+        );
+      })
+    }
     <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
       <a class="lc-btn" href="#patterns">{h.cta}</a>
       <a class="lc-link" href={capabilitiesHref(lang)}>{h.secondary} <i set:html={chev} /></a>
     </div>
+
+    {
+      PROVIDERS.map((p) => {
+        const i = PROVIDERS.indexOf(p);
+        const [a, b] = others(p);
+        return (
+          <section class={`home-pocket ${pclass(p)}`} data-for={p} aria-label={h.pocketTitle(PROVIDER_META[p].short)}>
+            <p class="home-pocket-h">
+              <b>{h.pocketTitle(PROVIDER_META[p].short)}</b>
+              <a class="lc-link" href={capabilitiesHref(lang)}>{h.pocketMore} <i set:html={chev} /></a>
+            </p>
+            <div class="home-pocket-g">
+              <span class="home-pocket-c"><span class={`lc-pchip ${pclass(p)}`}>{PROVIDER_META[p].short}</span></span>
+              <span class="home-pocket-c"><span class={`lc-pchip ${pclass(a)}`}>{PROVIDER_META[a].short}</span></span>
+              <span class="home-pocket-c"><span class={`lc-pchip ${pclass(b)}`}>{PROVIDER_META[b].short}</span></span>
+              {pocket.map((row) => [
+                <b>{row[i]}</b>,
+                <span>{row[PROVIDERS.indexOf(a)]}</span>,
+                <span>{row[PROVIDERS.indexOf(b)]}</span>,
+              ])}
+            </div>
+          </section>
+        );
+      })
+    }
 
     <nav class="home-route" id="route" aria-labelledby="route-title" data-done={s.routeDone} data-pending={s.routePending}>
       <p class="home-route-h"><b id="route-title">{s.routeTitle}</b><span data-route-count>0/4</span></p>
@@ -101,7 +151,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
           [0, 1].map(() => (
             <div class="home-mqg">
               {ribbon.map(([az, aws, gcp]) => (
-                <span class="home-pill"><b>{az}</b> ≈ {aws} ≈ {gcp}</span>
+                <span class="home-pill"><span class="p-azure" data-p="azure">{az}</span> ≈ <span class="p-aws" data-p="aws">{aws}</span> ≈ <span class="p-gcp" data-p="gcp">{gcp}</span></span>
               ))}
             </div>
           ))
@@ -116,7 +166,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
           const g = byCloud[p][0];
           return (
             <a class={`lc-card home-mini ${pclass(p)}`} href={g.href} data-today={p}>
-              <span class="flex items-center gap-2 text-[13px] font-semibold" style="color: var(--pc)"><span class="lc-pdot"></span>{PROVIDER_META[p].short}</span>
+              <span class="flex items-center gap-2 text-[13px] font-semibold" style="color: var(--pc)"><span class="lc-pdot"></span>{PROVIDER_META[p].short}<span class="home-yours">{h.yourCloud}</span></span>
               <span class="today-pattern -mt-1 text-xs text-muted">{g.pattern}</span>
               <span class="today-title text-xl leading-snug font-bold tracking-tight text-fg">{g.title}</span>
               <span class="today-body line-clamp-4 text-[15px] text-muted">{g.body}</span>
@@ -276,11 +326,220 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     }
   }
   .home-hero {
+    --hl1: #4f46e5;
+    --hl2: #0ea5e9;
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     padding: 56px 0 88px;
+  }
+  /* Halo: tres nubes por defecto; con nube de origen, su color domina (y transiciona). */
+  .home-hero::before,
+  .home-hero::after {
+    content: '';
+    position: absolute;
+    inset: -40px 0 auto;
+    height: 620px;
+    z-index: -1;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .home-hero::before {
+    background:
+      radial-gradient(34% 46% at 22% 28%, color-mix(in oklab, var(--c-azure) 16%, transparent), transparent 70%),
+      radial-gradient(30% 40% at 50% 8%, color-mix(in oklab, var(--c-aws) 12%, transparent), transparent 70%),
+      radial-gradient(34% 46% at 78% 30%, color-mix(in oklab, var(--c-gcp) 13%, transparent), transparent 70%);
+  }
+  .home-hero::after {
+    opacity: 0;
+    background: radial-gradient(55% 60% at 50% 22%, color-mix(in oklab, var(--oc, transparent) 24%, transparent), transparent 72%);
+  }
+  :global(:root[data-origin]) .home-hero::before {
+    opacity: 0.35;
+  }
+  :global(:root[data-origin]) .home-hero::after {
+    opacity: 1;
+  }
+  :global(:root[data-origin='azure']) .home-hero {
+    --oc: var(--c-azure);
+    --hl1: var(--c-azure);
+    --hl2: #0ea5e9;
+  }
+  :global(:root[data-origin='aws']) .home-hero {
+    --oc: var(--c-aws);
+    --hl1: var(--c-aws);
+    --hl2: #f59e0b;
+  }
+  :global(:root[data-origin='gcp']) .home-hero {
+    --oc: var(--c-gcp);
+    --hl1: var(--c-gcp);
+    --hl2: #22c55e;
+  }
+  .home-from {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+  .home-from-q {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--c-muted);
+    margin-right: 4px;
+  }
+  .home-from-b {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border: 0;
+    border-radius: 980px;
+    padding: 7px 14px;
+    cursor: pointer;
+    background: var(--pb);
+    color: var(--pc);
+    box-shadow: inset 0 0 0 1.5px transparent;
+    transition:
+      transform 0.25s cubic-bezier(0.3, 1.5, 0.4, 1),
+      box-shadow 0.2s,
+      opacity 0.2s;
+  }
+  .home-from-b:hover {
+    transform: translateY(-1px);
+  }
+  .home-from-b[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 1.5px var(--pc);
+    transform: scale(1.06);
+  }
+  :global(:root[data-origin]) .home-from-b[aria-pressed='false'] {
+    opacity: 0.6;
+  }
+  .home-from-b:focus-visible {
+    outline: 2px solid var(--pc);
+    outline-offset: 2px;
+  }
+  .hw:last-child {
+    background: linear-gradient(90deg, var(--hl1), var(--hl2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-bottom: 0.06em;
+  }
+  .home-you {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin: -10px 0 26px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--c-text);
+    background: var(--pb);
+    border-radius: 16px;
+    padding: 7px 16px;
+    max-width: 100%;
+    text-align: left;
+  }
+  .home-you .lc-pdot {
+    flex: none;
+  }
+  .home-you-none {
+    display: block;
+    background: none;
+    font-weight: 500;
+    color: var(--c-muted);
+    padding: 0;
+  }
+  :global(:root[data-origin]) .home-you-none {
+    display: none;
+  }
+  :global(:root[data-origin='azure']) .home-you[data-for='azure'],
+  :global(:root[data-origin='aws']) .home-you[data-for='aws'],
+  :global(:root[data-origin='gcp']) .home-you[data-for='gcp'] {
+    display: inline-flex;
+  }
+  .home-pocket {
+    display: none;
+    width: 100%;
+    max-width: 880px;
+    margin: 32px auto 0;
+    padding: 20px 24px;
+    border-radius: 22px;
+    background: var(--c-surface);
+    box-shadow:
+      var(--shadow),
+      inset 0 0 0 1px color-mix(in oklab, var(--pc) 35%, transparent);
+    text-align: left;
+  }
+  :global(:root[data-origin='azure']) .home-pocket[data-for='azure'],
+  :global(:root[data-origin='aws']) .home-pocket[data-for='aws'],
+  :global(:root[data-origin='gcp']) .home-pocket[data-for='gcp'] {
+    display: block;
+    animation: pocket 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes pocket {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .home-pocket-h {
+    margin: 0 0 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 15px;
+  }
+  .home-pocket-h .lc-link {
+    font-size: 14px;
+  }
+  .home-pocket-g {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 16px;
+    font-size: 14.5px;
+  }
+  .home-pocket-g > * {
+    padding: 8px 0;
+    border-top: 1px solid var(--c-border);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .home-pocket-g > .home-pocket-c {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .home-pocket-g > span:not(.home-pocket-c) {
+    color: var(--c-muted);
+  }
+  .home-yours {
+    display: none;
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--pc);
+    background: var(--pb);
+    border-radius: 980px;
+    padding: 3px 9px;
+  }
+  :global(:root[data-origin='azure']) .home-mini[data-today='azure'] .home-yours,
+  :global(:root[data-origin='aws']) .home-mini[data-today='aws'] .home-yours,
+  :global(:root[data-origin='gcp']) .home-mini[data-today='gcp'] .home-yours {
+    display: inline-block;
+  }
+  :global(:root[data-origin='azure']) .home-mini[data-today='azure'],
+  :global(:root[data-origin='aws']) .home-mini[data-today='aws'],
+  :global(:root[data-origin='gcp']) .home-mini[data-today='gcp'] {
+    box-shadow: var(--shadow), inset 0 0 0 1.5px var(--pc);
   }
   .home-h1 {
     font-size: clamp(40px, 7.2vw, 80px);
@@ -346,9 +605,21 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     padding: 9px 18px;
     box-shadow: var(--shadow);
   }
-  .home-pill b {
+  /* La cinta resalta el servicio de tu nube (Azure si no elegiste). */
+  :global(:root:not([data-origin])) .home-pill [data-p='azure'],
+  :global(:root[data-origin='azure']) .home-pill [data-p='azure'],
+  :global(:root[data-origin='aws']) .home-pill [data-p='aws'],
+  :global(:root[data-origin='gcp']) .home-pill [data-p='gcp'] {
     font-weight: 600;
     color: var(--c-text);
+  }
+  :global(:root[data-origin]) .home-pill [data-p] {
+    transition: color 0.3s;
+  }
+  :global(:root[data-origin='azure']) .home-pill [data-p='azure'],
+  :global(:root[data-origin='aws']) .home-pill [data-p='aws'],
+  :global(:root[data-origin='gcp']) .home-pill [data-p='gcp'] {
+    color: var(--pc);
   }
   @keyframes mq {
     to {
@@ -474,6 +745,17 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     }
   }
   @media (max-width: 520px) {
+    .home-from-q {
+      flex-basis: 100%;
+      margin: 0 0 2px;
+    }
+    .home-pocket {
+      padding: 16px;
+    }
+    .home-pocket-g {
+      font-size: 13.5px;
+      gap: 0 10px;
+    }
     .home-list {
       padding: 4px 20px;
       border-radius: 22px;
@@ -487,6 +769,21 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
 
 <script>
   import { paintRoute } from '../../lib/route-client.ts';
+  import { setOrigin } from '../../lib/origin-client.ts';
+
+  // "¿De qué nube venís?": mismo estado que el selector del header (tocar la elegida la quita).
+  const picks = [...document.querySelectorAll<HTMLButtonElement>('[data-from-pick]')];
+  const paintPicks = () => {
+    const cur = document.documentElement.dataset.origin ?? '';
+    picks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fromPick === cur)));
+  };
+  picks.forEach((b) =>
+    b.addEventListener('click', () => {
+      setOrigin(document.documentElement.dataset.origin === b.dataset.fromPick ? '' : b.dataset.fromPick!);
+    }),
+  );
+  new MutationObserver(paintPicks).observe(document.documentElement, { attributes: true, attributeFilter: ['data-origin'] });
+  paintPicks();
 
   const routeEl = document.getElementById('route');
   if (routeEl) paintRoute(routeEl, routeEl.dataset.done ?? '', routeEl.dataset.pending ?? '');
