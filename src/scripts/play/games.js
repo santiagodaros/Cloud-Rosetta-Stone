@@ -45,7 +45,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('nube-a-nube:' + k, JSON.stringify(v)); } catch (e) {} },
 };
 /* Ajustes del jugador. `sound` es el interruptor general de siempre (clave 'sfx'). */
-const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null };
+const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null, look: 'none' };
 const set = () => { const s = Object.assign({}, SET_DEF, store.get('settings', {}), { sound: store.get('sfx', true) }); if (s.autocam == null) s.autocam = matchMedia('(pointer: coarse)').matches; return s; };
 /* autocam: por defecto, prendida en pantallas táctiles (donde girar la cámara arrastrando es incómodo). */
 /** Sacudón, hitstop, FOV y puntos flotantes: se apagan con reduced motion o desde Ajustes. */
@@ -117,6 +117,11 @@ const CSS_HX = (k) => '#' + HX[k].toString(16).padStart(6, '0');
 const best = (id) => (store.get('best', {})[id] || 0);
 /** Estrellas (0 a 3) por juego: la mejor marca queda guardada y se muestra en la tarjeta. */
 const bestStars = (id) => (store.get('stars', {})[id] || 0);
+// Accesorios del personaje: se desbloquean con el total de estrellas de los 4 juegos (máximo 12).
+const LOOKS = [['none', 0], ['scarf', 3], ['antenna', 6], ['cape', 9], ['gold', 12]];
+const totalStars = () => Object.values(store.get('stars', {})).reduce((a, n) => a + (n | 0), 0);
+const lookOk = (l) => { const e = LOOKS.find((x) => x[0] === l); return !!e && totalStars() >= e[1]; };
+const curLook = () => { const l = set().look; return lookOk(l) ? l : 'none'; };
 const setStars = (id, n) => { const b = store.get('stars', {}); if (n > (b[id] || 0)) { b[id] = n; store.set('stars', b); } };
 const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const cardMeta = (id) => (best(id) ? S.best + NF(best(id)) + ' · ' + starStr(bestStars(id)) : S.unplayed);
@@ -228,10 +233,11 @@ async function mountGame() {
 }
 function endScreen(score, lines, share, review, stars) {
   GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]); AU.music.stop(); AU.sfx.win(); endTutorial(false);
-  const rec = setBest(GM.id, score); stars = Math.max(0, Math.min(3, stars | 0)); setStars(GM.id, stars);
+  const rec = setBest(GM.id, score); stars = Math.max(0, Math.min(3, stars | 0)); const ts0 = totalStars(); setStars(GM.id, stars); const ts1 = totalStars();
+  const unl = LOOKS.filter(([, n]) => n > 0 && ts0 < n && ts1 >= n).map(([l]) => S.look[l]);
   const ov = document.getElementById('ov'); if (!ov) return;
   const learned = GM.sessNew ? `<p class="lrn">${S.learned(GM.sessNew, progStats().dom)}</p>` : '';
-  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div><p>${lines}</p>${learned}
+  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div><p>${lines}</p>${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
     <div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('refresh')}${S.again}</button><button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
   ov.hidden = false;
   const h = document.getElementById('hud2');
@@ -308,10 +314,32 @@ function makeNubi(E) {
  * y mira hacia +z. Toma el color de la nube de origen.
  * Camina con brazos y piernas en contrafase, encoge las piernas en el aire y respira en reposo.
  */
-function makeHero() {
-  const o = origin(); const main = o ? HX[o] : 0x4b3fd6;
+/* Joystick (Gamepad API, mapeo estándar). Cada consumidor lleva sus propios flancos de botón. */
+const PADPREV = {};
+function readPad(who) {
+  const list = navigator.getGamepads ? [...navigator.getGamepads()] : []; const g = list.find((x) => x && x.connected); if (!g) return null;
+  const now = g.buttons.map((b) => !!(b && b.pressed)); const prev = PADPREV[who] || []; PADPREV[who] = now;
+  const edge = (i) => now[i] && !prev[i]; const dz = (v) => (Math.abs(v || 0) < 0.18 ? 0 : v);
+  return { x: dz(g.axes[0]) + (now[15] ? 1 : 0) - (now[14] ? 1 : 0), y: -dz(g.axes[1]) + (now[12] ? 1 : 0) - (now[13] ? 1 : 0), rx: dz(g.axes[2]), jump: edge(0), act: edge(1) || edge(2), start: edge(9) || edge(8) };
+}
+// Fuera de la partida (o en pausa) el motor no corre: un sondeo liviano maneja Start y el botón A en los menús.
+let padLoop = 0;
+addEventListener('gamepadconnected', () => {
+  if (GM.A && GM.A.say) GM.A.say(S.padOn, 4200);
+  if (padLoop) return;
+  const tick = () => {
+    const gp = readPad('menu'); if (!gp) { padLoop = 0; return; }
+    if (gp.start && GM.running && !GM.setOpen) setPause(!(GM.eng && GM.eng.paused));
+    else if (gp.jump && !GM.setOpen) { const b = document.querySelector('#ov:not([hidden]) [data-gstart], #ov:not([hidden]) [data-gresume]'); if (b) b.click(); }
+    padLoop = requestAnimationFrame(tick);
+  };
+  padLoop = requestAnimationFrame(tick);
+});
+
+function makeHero(look) {
+  const o = origin(); const main = look === 'gold' ? 0xf2c14e : o ? HX[o] : 0x4b3fd6;
   const M = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.6 : r, flatShading: true });
-  const suit = M(main), dark = M(0x23262f, 0.8), skin = M(0xffd3ad, 0.7), white = M(0xf4f6fb, 0.4), eye = new THREE.MeshBasicMaterial({ color: 0x15161c });
+  const suit = look === 'gold' ? new THREE.MeshStandardMaterial({ color: main, roughness: 0.35, metalness: 0.35, emissive: 0x3a2a00, flatShading: true }) : M(main), dark = M(0x23262f, 0.8), skin = M(0xffd3ad, 0.7), white = M(0xf4f6fb, 0.4), eye = new THREE.MeshBasicMaterial({ color: 0x15161c });
   const g = new THREE.Group(); const root = new THREE.Group(); g.add(root);
   const mesh = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; (parent || root).add(m); return m; };
   const limb = (x, y, w, h, mat, foot) => { const pv = new THREE.Group(); pv.position.set(x, y, 0); root.add(pv); mesh(new THREE.BoxGeometry(w, h, w * 1.05), mat, 0, -h / 2, 0, pv); if (foot) mesh(new THREE.BoxGeometry(w * 1.1, 0.08, w * 1.6), dark, 0, -h + 0.02, 0.04, pv); return pv; };
@@ -327,8 +355,16 @@ function makeHero() {
   mesh(new THREE.BoxGeometry(0.34, 0.03, 0.16), suit, 0, 0.12, 0.24, head); // visera
   const set = mesh(new THREE.TorusGeometry(0.27, 0.018, 6, 20, Math.PI), dark, 0, 0.02, 0, head); set.rotation.z = 0; // vincha del headset
   mesh(new THREE.BoxGeometry(0.05, 0.1, 0.1), dark, -0.27, 0, 0, head); mesh(new THREE.BoxGeometry(0.05, 0.1, 0.1), dark, 0.27, 0, 0, head);
+  // Accesorios desbloqueables.
+  let cape = null, bulb = null, tail = null;
+  if (look === 'scarf') { const red = M(0xd8433b, 0.7); const ring = mesh(new THREE.TorusGeometry(0.15, 0.05, 6, 16), red, 0, 0.8, 0); ring.rotation.x = Math.PI / 2; tail = new THREE.Group(); tail.position.set(0.1, 0.8, -0.12); root.add(tail); mesh(new THREE.BoxGeometry(0.09, 0.03, 0.3), red, 0, 0, -0.15, tail); }
+  if (look === 'antenna') { mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 6), dark, 0.08, 0.36, 0, head); bulb = mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshStandardMaterial({ color: 0x7cf2ff, emissive: 0x2ad8ff, emissiveIntensity: 1.5 }), 0.08, 0.52, 0, head); }
+  if (look === 'cape') { cape = new THREE.Group(); cape.position.set(0, 0.78, -0.16); root.add(cape); const c = mesh(new THREE.BoxGeometry(0.44, 0.5, 0.03), M(0xe8553a, 0.8), 0, -0.25, 0, cape); c.castShadow = true; }
   let ph = 0;
   const update = (dt, t, speed, air) => {
+    if (cape) cape.rotation.x = Math.max(cape.rotation.x - dt * 3, Math.min(1.1, (air ? 0.9 : speed * 0.8) + Math.sin(t * 6) * 0.05 * speed));
+    if (tail) tail.rotation.x = 0.2 + speed * 0.6 + Math.sin(t * 9) * 0.12 * speed;
+    if (bulb) bulb.material.emissiveIntensity = 1 + Math.sin(t * 4) * 0.6;
     ph += dt * (6 + speed * 8); const sw = air ? 0 : Math.sin(ph) * 0.75 * Math.min(1, speed);
     legs[0].rotation.x = air ? -0.6 : sw; legs[1].rotation.x = air ? 0.35 : -sw;
     arms[0].rotation.x = air ? -2.4 : -sw * 0.9; arms[1].rotation.x = air ? -2.4 : sw * 0.9;
@@ -346,7 +382,8 @@ function makeAvatar(E, cv, o) {
   const { sc, cam } = E;
   const A = { pos: o.start.clone(), vel: new THREE.Vector3(), ground: null, yaw: o.yaw, carry: null, cols: [], picks: [], zones: [], keys: {}, joy: { x: 0, y: 0 }, jumpQ: false, enabled: false, lastPrompt: null, onFall: null, onTick: null };
   const player = new THREE.Group(); sc.add(player); A.player = player;
-  const hero = makeHero(); player.add(hero.g);
+  let hero = makeHero(curLook()); player.add(hero.g);
+  A.setLook = (l) => { player.remove(hero.g); hero = makeHero(l); player.add(hero.g); };
   const bea = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 4), new THREE.MeshBasicMaterial({ color: 0xffd34d })); bea.rotation.x = Math.PI; bea.visible = false; sc.add(bea);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })); disc.rotation.x = -Math.PI / 2; sc.add(disc);
   const nubi = makeNubi(E); A.react = nubi.react; A.say = nubi.say;
@@ -372,9 +409,11 @@ function makeAvatar(E, cv, o) {
   const camBase = new THREE.Vector3(); const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), camPos = new THREE.Vector3();
   A.update = (dt, t, rdt) => {
     A.cols.forEach((c) => { if (c.move) c.move(t, c); });
+    const gp = readPad('game');
     if (A.enabled) {
-      const kx = (A.keys.KeyD || A.keys.ArrowRight ? 1 : 0) - (A.keys.KeyA || A.keys.ArrowLeft ? 1 : 0) + A.joy.x;
-      const kz = (A.keys.KeyW || A.keys.ArrowUp ? 1 : 0) - (A.keys.KeyS || A.keys.ArrowDown ? 1 : 0) + A.joy.y;
+      if (gp) { if (gp.jump) A.jumpQ = true; if (gp.act) A.act(); if (gp.rx) { const c = set(); A.yaw += gp.rx * dt * 2.4 * c.sens * (c.invert ? -1 : 1); } }
+      const kx = (A.keys.KeyD || A.keys.ArrowRight ? 1 : 0) - (A.keys.KeyA || A.keys.ArrowLeft ? 1 : 0) + A.joy.x + (gp ? gp.x : 0);
+      const kz = (A.keys.KeyW || A.keys.ArrowUp ? 1 : 0) - (A.keys.KeyS || A.keys.ArrowDown ? 1 : 0) + A.joy.y + (gp ? gp.y : 0);
       fwd.set(Math.cos(A.yaw), 0, Math.sin(A.yaw)); right.crossVectors(fwd, up);
       mv.set(0, 0, 0).addScaledVector(fwd, kz).addScaledVector(right, kx); const mag = Math.min(1, mv.length());
       if (mag > 0.05) { mv.normalize(); A.vel.x = mv.x * o.speed * mag; A.vel.z = mv.z * o.speed * mag; if (!drag && kz > -0.2 && A.autocam) { let dy = Math.atan2(mv.z, mv.x) - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); A.yaw += dy * Math.min(1, dt * 1.4) * mag; } let d = Math.atan2(mv.x, mv.z) - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d * Math.min(1, dt * 12); }
@@ -521,6 +560,8 @@ function settingsHTML() {
   return `<div class="ovc sets" role="dialog" aria-modal="true" aria-labelledby="sets-h"><h2 id="sets-h">${S.settings}</h2><div class="srows">
     ${sw('sound', S.setSound)}${rg('music', S.setMusic, pct(s.music), 0, 100)}${rg('sfx', S.setSfx, pct(s.sfx), 0, 100)}
     ${rg('sens', S.setSens, pct(s.sens), 40, 200)}${sw('autocam', S.setAutocam)}${sw('invert', S.setInvert)}${sw('fx', S.setFx)}${sw('vib', S.setVib)}
+    <label class="rg"><span>${S.setLook}</span><select data-set="look">${LOOKS.map(([l, n]) => `<option value="${l}" ${curLook() === l ? 'selected' : ''} ${lookOk(l) ? '' : 'disabled'}>${S.look[l]}${lookOk(l) ? '' : ' · ' + S.lookLocked(n)}</option>`).join('')}</select></label>
+    <p class="k2 shint">${S.lookHint(totalStars(), LOOKS[LOOKS.length - 1][1])}</p>
     <label class="rg"><span>${S.setQuality}</span><select data-set="quality">${['auto', 'high', 'low'].map((q) => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${S.quality[q]}</option>`).join('')}</select></label>
     </div>${GM.running ? `<p class="k2">${S.setNext}</p>` : ''}<button type="button" class="btn" data-tutreset>${S.tutReplay}</button><button type="button" class="btn pri" data-gsetclose>${ic('tick')}${S.done}</button></div>`;
 }
@@ -540,7 +581,7 @@ const onSet = (e) => {
   const el = e.target.closest && e.target.closest('[data-set]'); if (!el) return; const k = el.dataset.set;
   if (k === 'sound') { store.set('sfx', el.checked); renderLearning(); }
   else { const all = store.get('settings', {}); all[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? (+el.value) / 100 : el.value; store.set('settings', all); }
-  AU.apply(); if (k === 'autocam' && GM.A) GM.A.autocam = el.checked; if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
+  AU.apply(); if (k === 'autocam' && GM.A) GM.A.autocam = el.checked; if (k === 'look' && GM.A && GM.A.setLook && e.type === 'change') GM.A.setLook(curLook()); if (e.type === 'change' && (k === 'sfx' || k === 'sound')) SFX.pick(); if (k === 'vib' && el.checked) vibrate(30);
 };
 document.addEventListener('input', onSet); document.addEventListener('change', onSet);
 const AU = makeAudio(set);
