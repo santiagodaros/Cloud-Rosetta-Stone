@@ -56,7 +56,11 @@ jobs:
           git commit -m "chore(prices): precios de lista al ${day}"
           git push --force -u origin "$branch"
           if ! gh pr view "$branch" >/dev/null 2>&1; then
-            gh pr create --base main --head "$branch" \
+            if ! gh pr create --base main --head "$branch" \
               --title "chore(prices): precios de lista al ${day}" \
-              --body "Generado por el workflow semanal \`prices.yml\` (\`pnpm prices:fetch\`). Revisá el diff de \`content/prices.json\`: cada entrada dice de qué SKU o meter salió."
+              --body "Generado por el workflow semanal \`prices.yml\` (\`pnpm prices:fetch\`). Revisá el diff de \`content/prices.json\`: cada entrada dice de qué SKU o meter salió."; then
+              # Falla típica: el repo no deja que GITHUB_TOKEN abra PRs. La rama ya quedó pusheada.
+              echo "::error::No se pudo abrir el PR. Activá Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests', o abrilo a mano desde la rama ${branch}: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}"
+              exit 1
+            fi
           fi

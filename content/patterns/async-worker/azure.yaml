@@ -107,7 +107,7 @@ cost:
   notes:
     es: >-
       El job no consume nada sin mensajes y el storage se paga por uso. El único fijo es el base de Service Bus
-      Standard, chico comparado con Premium (ver gotcha).
+      Standard, chico comparado con Premium (ver advertencia).
     en: >-
       The job consumes nothing without messages and storage is pay-per-use. The only fixed cost is the Service Bus
       Standard base charge, small compared to Premium (see gotcha).

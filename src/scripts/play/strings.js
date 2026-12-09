@@ -58,7 +58,7 @@ const es = {
     fast: ['A toda velocidad', 'Pasá un nivel en menos de 15 segundos.'],
     hard: ['Sin red', 'Sacá 3 estrellas en dificultad Desafiante.'],
     allstars: ['Colección completa', 'Juntá las 12 estrellas.'],
-    sage: ['Sabio multinube', 'Dominá 10 gotchas.'],
+    sage: ['Sabio multinube', 'Dominá 10 advertencias.'],
     pad: ['Control en mano', 'Jugá con un joystick.'],
     daily: ['Cita diaria', 'Jugá un desafío del día.'],
     tour: ['Gira completa', 'Terminá una gira multinube.'],
