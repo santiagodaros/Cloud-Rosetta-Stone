@@ -18,3 +18,16 @@ export function applyOrigin(origin: string): void {
     a.href = a.href.replace(/[^/]+\/$/, `${view}/`);
   });
 }
+
+/** Guarda la nube de origen (vacío = ninguna), la aplica y sincroniza el selector del header. */
+export function setOrigin(origin: string): void {
+  try {
+    if (origin) localStorage.setItem(ORIGIN_KEY, origin);
+    else localStorage.removeItem(ORIGIN_KEY);
+  } catch {
+    /* sin storage: vale para esta página */
+  }
+  applyOrigin(origin);
+  const select = document.getElementById('origin-select') as HTMLSelectElement | null;
+  if (select) select.value = document.documentElement.dataset.origin ?? '';
+}
