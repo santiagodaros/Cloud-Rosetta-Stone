@@ -87,5 +87,7 @@ describe('ruta multinube', () => {
     const mem: Mem = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`k${i}`, [1, 0, 0]]));
     expect(routeProgress({ guide: 1, pats: ['a', 'b'] }, mem, { days: ['2026-12-08'] }, '2026-12-08')).toEqual([1, 2, 10, 1]);
     expect(routeProgress({}, {}, {}, '2026-12-08')).toEqual([0, 0, 0, 0]);
+    // Elegir la nube de origen en el inicio completa el paso 1 aunque no se haya visitado la guía.
+    expect(routeProgress({}, {}, {}, '2026-12-08', true)).toEqual([1, 0, 0, 0]);
   });
 });

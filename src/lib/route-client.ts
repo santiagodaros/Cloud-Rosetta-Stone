@@ -14,8 +14,9 @@ export type Daily = { days?: string[] };
 export const ROUTE_GOALS = [1, 3, 10, 1] as const;
 
 /** Avance de cada paso, acotado a su meta. Función pura para poder testearla. */
-export function routeProgress(route: RouteState, mem: Mem, daily: Daily, today: string): number[] {
-  const values = [route.guide ? 1 : 0, (route.pats ?? []).length, Object.values(mem).filter((r) => isMastered(r)).length, (daily.days ?? []).includes(today) ? 1 : 0];
+export function routeProgress(route: RouteState, mem: Mem, daily: Daily, today: string, hasOrigin = false): number[] {
+  // Paso 1 "Elegí de qué nube venís": vale elegirla en el inicio o visitar su guía.
+  const values = [route.guide || hasOrigin ? 1 : 0, (route.pats ?? []).length, Object.values(mem).filter((r) => isMastered(r)).length, (daily.days ?? []).includes(today) ? 1 : 0];
   return values.map((v, i) => Math.min(v, ROUTE_GOALS[i]));
 }
 
@@ -47,7 +48,13 @@ export function trackRoute(path: string): void {
 
 /** Pinta el avance en los pasos `[data-route-step]` de la portada. */
 export function paintRoute(root: HTMLElement, done: string, pending: string): void {
-  const p = routeProgress(read<RouteState>(ROUTE_KEY, {}), read<Mem>(MEM_KEY, {}), read<Daily>(DAILY_KEY, {}), dayKey(new Date()));
+  const p = routeProgress(
+    read<RouteState>(ROUTE_KEY, {}),
+    read<Mem>(MEM_KEY, {}),
+    read<Daily>(DAILY_KEY, {}),
+    dayKey(new Date()),
+    !!document.documentElement.dataset.origin,
+  );
   root.querySelectorAll<HTMLElement>('[data-route-step]').forEach((el) => {
     const i = Number(el.dataset.routeStep);
     const ok = p[i] >= ROUTE_GOALS[i];

@@ -30,6 +30,7 @@
   --c-aws-bg: #fdf0e3;
   --c-gcp: #137333;
   --c-gcp-bg: #e6f4ea;
+  --c-on-p: #ffffff;
   --c-ok: #116329;
   --c-warn: #7d4e00;
   --c-bad: #b62324;
@@ -66,6 +67,7 @@
     --c-aws-bg: rgba(255, 171, 94, 0.16);
     --c-gcp: #63d48a;
     --c-gcp-bg: rgba(99, 212, 138, 0.16);
+    --c-on-p: #0b0b0f;
     --c-ok: #30d158;
     --c-warn: #ffd60a;
     --c-bad: #ff6961;
@@ -102,6 +104,7 @@
   --c-aws-bg: rgba(255, 171, 94, 0.16);
   --c-gcp: #63d48a;
   --c-gcp-bg: rgba(99, 212, 138, 0.16);
+  --c-on-p: #0b0b0f;
   --c-ok: #30d158;
   --c-warn: #ffd60a;
   --c-bad: #ff6961;
