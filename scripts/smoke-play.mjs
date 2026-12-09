@@ -1,3 +1,4 @@
+/* global __play */
 // Prueba de humo de los juegos 3D de /play/ en un Chromium headless (WebGL por software).
 // Para cada idioma y viewport arranca los 4 juegos y comprueba que:
 //   - el motor monta y la partida arranca (el tutorial aparece la primera vez),
@@ -21,14 +22,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitForServer(url, ms = 30000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
-    try { if ((await fetch(url)).ok) return; } catch {}
+    try { if ((await fetch(url)).ok) return; } catch { /* sin storage/servidor: se ignora */ }
     await sleep(300);
   }
   throw new Error(`El preview no respondió en ${url}`);
 }
 
 const server = spawn('pnpm', ['exec', 'astro', 'preview', '--port', String(PORT), '--ignore-lock'], { stdio: ['ignore', 'ignore', 'inherit'], detached: true });
-const stop = () => { try { process.kill(-server.pid); } catch {} };
+const stop = () => { try { process.kill(-server.pid); } catch { /* sin storage/servidor: se ignora */ } };
 process.on('exit', stop);
 
 const fails = [];

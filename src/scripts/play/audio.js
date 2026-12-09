@@ -43,7 +43,7 @@ export function makeAudio(settings) {
   /** Efecto corto (los SFX de siempre, ahora por el bus de efectos). */
   const beep = (f, d, type, v, f2) => {
     const s = settings(); if (!s.sound || !s.sfx) return; const c = ctx(); if (!c) return;
-    try { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; const j = 0.96 + Math.random() * 0.08; o.type = type || 'sine'; o.frequency.setValueAtTime(f * j, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2 * j, t + d); g.gain.setValueAtTime(v || 0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + d + 0.02); } catch (e) {}
+    try { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; const j = 0.96 + Math.random() * 0.08; o.type = type || 'sine'; o.frequency.setValueAtTime(f * j, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2 * j, t + d); g.gain.setValueAtTime(v || 0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + d + 0.02); } catch { /* se ignora */ }
   };
 
   /* ---------- música ---------- */

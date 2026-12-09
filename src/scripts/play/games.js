@@ -32,7 +32,7 @@ function loadThree() {
 }
 /* Celulares y pantallas chicas arrancan con menos resolución y sombras más chicas. */
 const LOW = () => matchMedia('(pointer: coarse)').matches || innerWidth < 760;
-const vibrate = (ms) => { try { if (set().vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+const vibrate = (ms) => { try { if (set().vib && navigator.vibrate) navigator.vibrate(ms); } catch { /* se ignora */ } };
 const C = { azure: 'Azure', aws: 'AWS', gcp: 'GCP' };
 const K = ['aws', 'azure', 'gcp'];
 const SEVO = ['security', 'iam', 'networking', 'cost', 'reliability', 'operations'];
@@ -41,8 +41,8 @@ const pm = (k) => '<span class="pm ' + (k || 'none') + '" aria-hidden="true"></s
 const short = (s) => String(s || '').replace(/\s*\(.*?\)/g, '').trim();
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('nube-a-nube:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('nube-a-nube:' + k, JSON.stringify(v)); } catch (e) {} },
+  get(k, d) { try { const v = localStorage.getItem('nube-a-nube:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('nube-a-nube:' + k, JSON.stringify(v)); } catch { /* se ignora */ } },
 };
 /* Ajustes del jugador. `sound` es el interruptor general de siempre (clave 'sfx'). */
 const SET_DEF = { music: 0.5, sfx: 0.8, sens: 1, invert: false, fx: true, vib: true, quality: 'auto', autocam: null, look: 'none', contrast: null, diff: 'normal' };
@@ -73,8 +73,8 @@ let S = STR.es;
 const NF = (n) => Number(n).toLocaleString(S.loc);
 function capGotchas(cap, k) { return G.filter((g) => g.cap === cap && g.p === k).sort((a, b) => SEVO.indexOf(a.sev) - SEVO.indexOf(b.sev)); }
 /* La nube de origen es la misma preferencia "Mi nube" del resto del sitio. */
-const origin = () => { try { const o = localStorage.getItem(ORIGIN_KEY); return K.includes(o) ? o : ''; } catch (e) { return ''; } };
-function setOrigin(o) { try { if (o) localStorage.setItem(ORIGIN_KEY, o); else localStorage.removeItem(ORIGIN_KEY); } catch (e) {} applyOrigin(o); const sel = document.getElementById('origin-select'); if (sel) sel.value = o; }
+const origin = () => { try { const o = localStorage.getItem(ORIGIN_KEY); return K.includes(o) ? o : ''; } catch { return ''; } };
+function setOrigin(o) { try { if (o) localStorage.setItem(ORIGIN_KEY, o); else localStorage.removeItem(ORIGIN_KEY); } catch { /* se ignora */ } applyOrigin(o); const sel = document.getElementById('origin-select'); if (sel) sel.value = o; }
 function live(m) { const l = document.getElementById('play-live'); if (!l) return; l.textContent = ''; setTimeout(() => { l.textContent = m; }, 30); }
 function toast(m) { const t = document.createElement('div'); t.className = 'ptoast'; t.setAttribute('role', 'status'); t.textContent = m; (document.querySelector('.play') || document.body).appendChild(t); setTimeout(() => t.remove(), 1800); }
 function copy(text, ok) { if (!navigator.clipboard) return toast(S.copyFail); navigator.clipboard.writeText(text).then(() => toast(ok), () => toast(S.copyFail)); }
@@ -87,12 +87,12 @@ const aPBR = (base, rep) => ({ map: aTex(base + '_diff', true, rep), normalMap: 
 function aEnv(E, name) {
   return new Promise((res) => {
     if (!HDRI[name]) return res(null);
-    try { new THREE.RGBELoader().load(aURL(HDRI[name]), (tex) => { if (E.dead) return res(null); const pg = new THREE.PMREMGenerator(E.r); const env = pg.fromEquirectangular(tex).texture; pg.dispose(); tex.mapping = THREE.EquirectangularReflectionMapping; env.__eq = tex; res(env); }, undefined, () => res(null)); } catch (e) { res(null); }
+    try { new THREE.RGBELoader().load(aURL(HDRI[name]), (tex) => { if (E.dead) return res(null); const pg = new THREE.PMREMGenerator(E.r); const env = pg.fromEquirectangular(tex).texture; pg.dispose(); tex.mapping = THREE.EquirectangularReflectionMapping; env.__eq = tex; res(env); }, undefined, () => res(null)); } catch { res(null); }
   });
 }
 function aGLTF(name, kit) {
   return new Promise((res) => {
-    try { new THREE.GLTFLoader().load(aURL(`models/${kit}/${name}.glb`), (g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); res(g); }, undefined, () => res(null)); } catch (e) { res(null); }
+    try { new THREE.GLTFLoader().load(aURL(`models/${kit}/${name}.glb`), (g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); res(g); }, undefined, () => res(null)); } catch { res(null); }
   });
 }
 const aGLB = (name, kit) => aGLTF(name, kit).then((g) => (g ? g.scene : null));
@@ -138,7 +138,7 @@ const FADE = new Set();
 function unlockAch(id) {
   const all = store.get('ach', {}); if (all[id]) return false;
   all[id] = new Date().toISOString().slice(0, 10); store.set('ach', all);
-  toast(S.achGot(S.ach[id][0])); try { AU.sfx.coin(); } catch (e) {}
+  toast(S.achGot(S.ach[id][0])); try { AU.sfx.coin(); } catch { /* se ignora */ }
   renderLearning(); return true;
 }
 // Récords de tiempo por nivel (tiempo de juego real: sin pausas ni carteles). No cuentan los niveles con tutorial.
@@ -156,7 +156,6 @@ const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const cardMeta = (id) => { if (best(id)) return S.best + NF(best(id)) + ' · ' + starStr(bestStars(id)); const r = store.get('gstat', {})[id]; const tot = r ? r.ok + r.no : 0; return r && r.n && tot ? S.gstat(NF(r.n), Math.round((r.ok / tot) * 100)) : S.unplayed; };
 const setBest = (id, v) => { const b = store.get('best', {}); if (v > (b[id] || 0)) { b[id] = v; store.set('best', b); return true; } return false; };
 const easeO = (t) => 1 - Math.pow(1 - t, 3);
-const lerp = (a, b, t) => a + (b - a) * t;
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* ---------- Motor común ---------- */
@@ -168,14 +167,14 @@ function makeEngine(cv, o) {
   const sc = new THREE.Scene(); sc.background = new THREE.Color(o.bg); if (o.fog) sc.fog = new THREE.FogExp2(o.bg, o.fog); if (HC) sc.add(new THREE.AmbientLight(0xffffff, 0.35));
   const cam = new THREE.PerspectiveCamera(o.fov || 45, 1, 0.1, 200);
   let comp = null, bloom = null;
-  try { if (o.bloom && QL !== 'low' && THREE.EffectComposer && THREE.UnrealBloomPass) { comp = new THREE.EffectComposer(r); comp.addPass(new THREE.RenderPass(sc, cam)); bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), o.bloom[0], o.bloom[1], o.bloom[2]); comp.addPass(bloom); } } catch (e) { comp = null; }
+  try { if (o.bloom && QL !== 'low' && THREE.EffectComposer && THREE.UnrealBloomPass) { comp = new THREE.EffectComposer(r); comp.addPass(new THREE.RenderPass(sc, cam)); bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), o.bloom[0], o.bloom[1], o.bloom[2]); comp.addPass(bloom); } } catch { comp = null; }
   const E = { r, sc, cam, comp, fns: [], tws: [], raf: 0, t0: performance.now(), dead: false, paused: false, vis: true, q: 0, trauma: 0, hs: 0, kick: 0, fov0: 0 };
   /* Game feel: hitstop congela la simulación un instante, el kick abre el FOV y el trauma sacude la cámara. */
   E.feel = (ok) => { if (!fxOn()) return; E.hs = Math.max(E.hs, ok ? 0.05 : 0.11); E.trauma = Math.min(1, E.trauma + (ok ? 0.12 : 0.2)); if (ok) { if (!E.kick) E.fov0 = cam.fov; E.kick = Math.min(7, E.kick + 3.5); } };
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { E.vis = es[0].isIntersecting; }) : null; if (io) io.observe(cv);
   E.size = () => { const b = cv.parentElement.getBoundingClientRect(); r.setSize(b.width, b.height, false); if (comp) comp.setSize(b.width, b.height); cam.aspect = b.width / b.height; E.aspect = cam.aspect; if (o.onSize) o.onSize(b.width, b.height, cam); cam.updateProjectionMatrix(); };
   E.size(); addEventListener('resize', E.size);
-  E.tween = (obj, to, ms, done, ez) => { if (RM()) { Object.assign(obj, to); done && done(); return; } const from = {}; for (const k in to) from[k] = obj[k]; E.tws.push({ obj, from, to, ms, t: performance.now(), done, ez: ez || easeO }); };
+  E.tween = (obj, to, ms, done, ez) => { if (RM()) { Object.assign(obj, to); if (done) done(); return; } const from = {}; for (const k in to) from[k] = obj[k]; E.tws.push({ obj, from, to, ms, t: performance.now(), done, ez: ez || easeO }); };
   E.tw = (obj, to, ms, ez) => new Promise((res) => E.tween(obj, to, ms, res, ez));
   let last = performance.now(), acc = 0, frames = 0;
   /* Si el promedio baja de ~40 FPS: primero menos resolución, después sin bloom, después sin sombras. */
@@ -193,16 +192,16 @@ function makeEngine(cv, o) {
     E.raf = requestAnimationFrame(loop);
     const raw = (now - last) / 1000; last = now;
     if (!E.vis) return;
-    if (E.paused) { (comp ? comp.render() : r.render(sc, cam)); return; }
+    if (E.paused) { if (comp) comp.render(); else r.render(sc, cam); return; }
     if (GM.running && raw < 0.25 && QL === 'auto') adapt(raw);
     const dt = Math.max(0, Math.min(0.05, raw));
-    E.tws = E.tws.filter((a) => { const p = Math.min(1, (now - a.t) / a.ms); const e = a.ez(p); for (const k in a.to) a.obj[k] = a.from[k] + (a.to[k] - a.from[k]) * e; if (p >= 1) { a.done && a.done(); return false; } return true; });
+    E.tws = E.tws.filter((a) => { const p = Math.min(1, (now - a.t) / a.ms); const e = a.ez(p); for (const k in a.to) a.obj[k] = a.from[k] + (a.to[k] - a.from[k]) * e; if (p >= 1) { if (a.done) a.done(); return false; } return true; });
     let gdt = dt; if (E.hs > 0) { E.hs -= dt; gdt = dt * 0.06; }
     E.fns.forEach((f) => f(gdt, now / 1000, dt));
     if (comp) comp.render(); else r.render(sc, cam);
   };
   E.raf = requestAnimationFrame(loop);
-  E.dispose = () => { E.dead = true; cancelAnimationFrame(E.raf); removeEventListener('resize', E.size); if (io) io.disconnect(); try { r.dispose(); } catch (e) {} };
+  E.dispose = () => { E.dead = true; cancelAnimationFrame(E.raf); removeEventListener('resize', E.size); if (io) io.disconnect(); try { r.dispose(); } catch { /* se ignora */ } };
   return E;
 }
 function ctex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t._c = c; t._x = x; return t; }
@@ -215,7 +214,6 @@ function textSprite(text, o) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(o.w * o.scale, h * o.scale, 1); return s;
 }
 function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
-function plainLabel(text, color, w = 256, h = 96, size = 46) { return ctex(w, h, (x) => { x.fillStyle = color; roundRect(x, 0, 0, w, h, 14); x.fill(); x.fillStyle = '#fff'; x.font = `700 ${size}px Geist, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + 2); }); }
 let DOT = null;
 /** Textura de partícula suave (círculo con halo), compartida por todas las explosiones. */
 const dotTex = () => DOT || (DOT = ctex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
@@ -264,7 +262,7 @@ async function mountGame() {
   const tk = (GM.tk = (GM.tk || 0) + 1);
   if (!THREE) {
     ov.innerHTML = `<div class="ovc"><span class="k2" style="margin:0">${S.loading}</span></div>`;
-    try { await loadThree(); } catch (e) { document.getElementById('nogl').hidden = false; ov.hidden = true; return; }
+    try { await loadThree(); } catch { document.getElementById('nogl').hidden = false; ov.hidden = true; return; }
     if (tk !== GM.tk) return;
   }
   ov.innerHTML = startScreen();
@@ -496,7 +494,7 @@ function makeAvatar(E, cv, o) {
       if (land) { if (!A.ground && A.vel.y < -6 && !RM()) { player.scale.set(1.2, 0.78, 1.2); dust(E, A.pos, land.top); } A.pos.y = land.top; A.vel.y = 0; A.ground = land; }
       else if (A.ground) { const c = A.ground; if (c.off || !inside(c, A.pos.x, A.pos.z)) A.ground = null; else { A.pos.y = c.top; A.vel.y = 0; } }
       if (A.ground && A.ground.dx) { A.pos.x += A.ground.dx; } if (A.ground && A.ground.dz) { A.pos.z += A.ground.dz; }
-      if (A.pos.y < o.fallY) { if (A.carry) { const c = A.carry; A.carry = null; c.userData.carried = false; c.scale.setScalar(1); if (c.userData.home) c.position.copy(c.userData.home); } A.spawn(); A.onFall && A.onFall(); }
+      if (A.pos.y < o.fallY) { if (A.carry) { const c = A.carry; A.carry = null; c.userData.carried = false; c.scale.setScalar(1); if (c.userData.home) c.position.copy(c.userData.home); } A.spawn(); if (A.onFall) A.onFall(); }
       A.mag = mag; if (A.idleAt == null || mag > 0.05 || A.jbuf > 0) A.idleAt = t; // reloj real: la pista sale a los 9 s aunque el equipo sea lento
       if (t - A.idleAt > 9 && GM.running) { A.idleAt = t + 6; nubi.say(A.carry ? S.nubiCarry : S.nubiIdle[GM.id], 3200); }
       const txt = prompt(); if (txt !== A.lastPrompt) { A.lastPrompt = txt; const el = document.getElementById('prompt3'); if (el) { el.textContent = txt; el.hidden = !txt; } }
@@ -518,7 +516,7 @@ function makeAvatar(E, cv, o) {
     nubi.update(rdt, t, player, cam);
     bea.visible = false;
     if (A.enabled && !A.carry && o.beacon !== false) { const c = A.nearest(A.picks.filter((p) => !p.userData.done && !p.userData.carried && p.visible !== false), 99); if (c) { bea.visible = true; bea.position.set(c.position.x, c.position.y + 2.5 + Math.sin(t * 4) * 0.12, c.position.z); bea.rotation.y += dt * 2; } }
-    A.onTick && A.onTick(dt, t);
+    if (A.onTick) A.onTick(dt, t);
   };
   E.fns.push(A.update);
   // entrada
@@ -556,7 +554,7 @@ function useHint() {
   if (GM.hintLv === L.level) { toast(S.hintUsed); return; }
   const s0 = L.score; L.score = Math.max(0, L.score - 100); GM.hintLv = L.level;
   if (!GM.hint()) { L.score = s0; GM.hintLv = -1; toast(S.hintNone); return; }
-  GM.hints = (GM.hints || 0) + 1; try { AU.sfx.coin(); } catch (e) {}
+  GM.hints = (GM.hints || 0) + 1; try { AU.sfx.coin(); } catch { /* se ignora */ }
   const said = String(L.msg || '').split('|')[1]; if (said && GM.A.say) GM.A.say(said, 4200); if (said) live(said);
 }
 /** Late unas veces para señalar algo (pista). */
@@ -723,7 +721,7 @@ function gRouter(cv) {
   { const df = DF(); LV.forEach((l) => { l.every *= df.t; l.speed *= df.s; }); }
   portals.forEach((p) => A.zones.push({ pos: p.pos, accepts: (pk) => deliver(pk, p), label: () => S.rSend(C[p.k]) }));
   const spawn = () => {
-    const lv = LV[L.level]; const lanes = belts.filter((b) => b.on); const b = lanes[Math.floor(Math.random() * lanes.length)];
+    const lanes = belts.filter((b) => b.on); const b = lanes[Math.floor(Math.random() * lanes.length)];
     const g = pickG(L.used); const pk = new THREE.Group();
     const cube = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshStandardMaterial({ color: 0xbfe0ff, emissive: 0x3d8bff, emissiveIntensity: 0.6, roughness: 0.3 })); cube.castShadow = true; pk.add(cube);
     // Cartel 3D corto y grande; el texto completo se lee arriba (prompt3) al acercarte o cargarlo.
@@ -850,7 +848,7 @@ function gOncall(cv) {
   const LV = [{ name: S.gLv[0], n: 4, conc: 1, time: 32 }, { name: S.gLv[1], n: 6, conc: 2, time: 28 }, { name: S.gLv[2], n: 6, conc: 2, time: 26, dark: true }];
   { const df = DF(); LV.forEach((l) => { l.time *= df.t; }); }
   const L = { level: 0, res: 0, done: 0, lives: 3, score: 0, inc: [], used: new Set(), review: [], msg: '', smoke: [] };
-  desks.forEach((d) => A.zones.push({ pos: d.pos, accepts: (tk) => handoff(tk, d), label: (tk) => S.gHandoff(C[d.k]) }));
+  desks.forEach((d) => A.zones.push({ pos: d.pos, accepts: (tk) => handoff(tk, d), label: () => S.gHandoff(C[d.k]) }));
   const raise = () => {
     const lv = LV[L.level]; const free = racks.filter((r) => !L.inc.some((x) => x.r === r)); const r = free[Math.floor(Math.random() * free.length)]; const g = pickG(L.used);
     const tk = new THREE.Group(); const tab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.04), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xff3030, emissiveIntensity: 0.8 })); tk.add(tab); const lab = textSprite('INC · ' + shortTitle(g.t, 44), { w: 560, size: 42, pad: 18, lines: 2, bg: 'rgba(60,8,8,.92)', scale: 0.005 }); lab.material.depthTest = false; lab.renderOrder = 9; lab.position.y = 0.75; tk.add(lab); tk.position.set(r.front.x, 1.2, r.front.z); tk.userData = { g, name: g.t, hint: g.t + ' — ' + S.gHint }; sc.add(tk); A.picks.push(tk);
