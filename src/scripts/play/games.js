@@ -54,6 +54,7 @@ const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   flash: '<path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/>',
@@ -256,7 +257,7 @@ const setDailyBest = (id, v) => { const today = dayKey(new Date()); let d = stor
 async function mountGame() {
   if (GM.eng) { GM.eng.dispose(); GM.eng = null; }
   if (GM.cleanup) { GM.cleanup(); GM.cleanup = null; }
-  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false; endTutorial(false); GM.daily = null; GM.prac = null; GM.pracCaps = null; GM.lastMiss = null; FADE.clear(); hideWhy();
+  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false; endTutorial(false); GM.daily = null; GM.hint = null; GM.prac = null; GM.pracCaps = null; GM.lastMiss = null; FADE.clear(); hideWhy();
   const cv = document.getElementById('c3'); if (!cv) return;
   const ov = document.getElementById('ov'); ov.hidden = false;
   document.getElementById('hud2').innerHTML = '';
@@ -287,7 +288,7 @@ function endScreen(score, lines, share, review, stars) {
   const ov = document.getElementById('ov'); if (!ov) return;
   const lv = (GM.sessLv || []).length ? `<div class="lvt"><span class="k2">${S.lvTitle}${diffK() !== 'normal' ? ' · ' + S.diff[diffK()] : ''}</span>${GM.sessLv.map((r) => `<span class="${r.rec ? 'rec' : ''}">${S.lvRow(r.lvl + 1)} · <b>${fmtT(r.t)}</b> · ${r.tut ? S.lvTut : r.rec ? '★ ' + S.lvNew : S.lvBest(fmtT(r.prev))}</span>`).join('')}</div>` : '';
   const learned = GM.sessNew ? `<p class="lrn">${S.learned(GM.sessNew, progStats().dom)}</p>` : '';
-  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${prac ? S.practiceTag : rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div>${GM.daily ? `<p class="dch">${S.dailyBtn} · ${S.dailyEnd(NF(dailyBest(GM.id)), dRec)}</p>` : ''}${prac ? `<p class="dch">${S.practiceEnd}</p>` : ''}<p>${lines}</p>${perCloudHTML()}${lv}${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
+  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${prac ? S.practiceTag : rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div>${GM.daily ? `<p class="dch">${S.dailyBtn} · ${S.dailyEnd(NF(dailyBest(GM.id)), dRec)}</p>` : ''}${prac ? `<p class="dch">${S.practiceEnd}</p>` : ''}<p>${lines}${GM.hints ? ' ' + S.hintsUsed(GM.hints) : ''}</p>${perCloudHTML()}${lv}${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
     <div class="chips" style="justify-content:center"><button type="button" class="btn pri" ${GM.daily ? 'data-gdaily' : 'data-gstart'}>${ic('refresh')}${S.again}</button>${review.length ? `<button type="button" class="btn" data-gpractice title="${esc(S.practiceHint)}">${ic('target')}${S.practiceBtn(review.length)}</button>` : ''}<button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
   ov.hidden = false;
   const h = document.getElementById('hud2');
@@ -338,7 +339,7 @@ function makeNubi(E) {
   const N = { mood: 0, moodT: 0, hop: 0, spin: 0, init: false }; const tgt = new THREE.Vector3(); const gray = new THREE.Color(0x8d97a8), white = new THREE.Color(0xffffff);
   let bub = null, bubT = 0;
   /** Globo de diálogo sobre Nubi; reemplaza al anterior. */
-  N.say = (text, ms) => { if (bub) { g.remove(bub); bub.material.map.dispose(); bub.material.dispose(); } bub = textSprite(text, { w: 460, size: 38, pad: 16, lines: 2, bg: 'rgba(255,255,255,.96)', fg: '#15161c', border: 'rgba(0,0,0,.12)', scale: 0.0078 }); bub.material.depthTest = false; bub.renderOrder = 11; bub.position.y = 1.25; g.add(bub); bubT = (ms || 1800) / 1000; };
+  N.say = (text, ms) => { if (bub) { g.remove(bub); bub.material.map.dispose(); bub.material.dispose(); } bub = textSprite(text, { w: 460, size: 38, pad: 16, lines: 2, bg: 'rgba(22,24,32,.94)', fg: '#ffffff', border: 'rgba(255,255,255,.4)', scale: 0.0078 }); bub.material.color.setScalar(0.92); bub.material.depthTest = false; bub.renderOrder = 11; bub.position.y = 1.25; g.add(bub); bubT = (ms || 1800) / 1000; };
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   N.react = (ok) => { N.say(pick(ok ? S.nubiOk : S.nubiNo), 1300); N.react2(ok); };
   N.react2 = (ok) => { if (RM()) { N.mood = ok ? 1 : -1; N.moodT = 0.8; return; } N.mood = ok ? 1 : -1; N.moodT = ok ? 0.9 : 1.4; if (ok) { N.hop = 0.5; N.spin = Math.PI * 2; } else burst(E, g.position.clone().add(new THREE.Vector3(0, -0.2, 0)), 0x6fa8ff, 14); };
@@ -370,7 +371,7 @@ function readPad(who) {
   const list = navigator.getGamepads ? [...navigator.getGamepads()] : []; const g = list.find((x) => x && x.connected); if (!g) return null;
   const now = g.buttons.map((b) => !!(b && b.pressed)); const prev = PADPREV[who] || []; PADPREV[who] = now;
   const edge = (i) => now[i] && !prev[i]; const dz = (v) => (Math.abs(v || 0) < 0.18 ? 0 : v);
-  return { x: dz(g.axes[0]) + (now[15] ? 1 : 0) - (now[14] ? 1 : 0), y: -dz(g.axes[1]) + (now[12] ? 1 : 0) - (now[13] ? 1 : 0), rx: dz(g.axes[2]), jump: edge(0), act: edge(1) || edge(2), start: edge(9) || edge(8) };
+  return { x: dz(g.axes[0]) + (now[15] ? 1 : 0) - (now[14] ? 1 : 0), y: -dz(g.axes[1]) + (now[12] ? 1 : 0) - (now[13] ? 1 : 0), rx: dz(g.axes[2]), jump: edge(0), act: edge(1) || edge(2), hint: edge(3), start: edge(9) || edge(8) };
 }
 // Fuera de la partida (o en pausa) el motor no corre: un sondeo liviano maneja Start y el botón A en los menús.
 let padLoop = 0;
@@ -480,7 +481,7 @@ function makeAvatar(E, cv, o) {
     if (A.enabled && GM.running) { GM.lt = (GM.lt || 0) + (rdt || dt); if (GM.tut) GM.lvlTut = true; }
     if (hc) hcUpdate();
     if (A.enabled) {
-      if (gp) { if (gp.jump) A.jumpQ = true; if (gp.act) A.act(); if (gp.rx) { const c = set(); A.yaw += gp.rx * dt * 2.4 * c.sens * (c.invert ? -1 : 1); } }
+      if (gp) { if (gp.hint) useHint(); if (gp.jump) A.jumpQ = true; if (gp.act) A.act(); if (gp.rx) { const c = set(); A.yaw += gp.rx * dt * 2.4 * c.sens * (c.invert ? -1 : 1); } }
       const kx = (A.keys.KeyD || A.keys.ArrowRight ? 1 : 0) - (A.keys.KeyA || A.keys.ArrowLeft ? 1 : 0) + A.joy.x + (gp ? gp.x : 0);
       const kz = (A.keys.KeyW || A.keys.ArrowUp ? 1 : 0) - (A.keys.KeyS || A.keys.ArrowDown ? 1 : 0) + A.joy.y + (gp ? gp.y : 0);
       fwd.set(Math.cos(A.yaw), 0, Math.sin(A.yaw)); right.crossVectors(fwd, up);
@@ -521,7 +522,7 @@ function makeAvatar(E, cv, o) {
   };
   E.fns.push(A.update);
   // entrada
-  const onKey = (e) => { if (!A.enabled || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const down = e.type === 'keydown'; if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); A.keys[e.code] = down; if (down && e.code === 'Space') A.jumpQ = true; if (down && e.code === 'KeyE' && !e.repeat) A.act(); if (down && e.code === 'KeyQ') A.yaw -= 0.3 * set().sens; if (down && e.code === 'KeyR') A.yaw += 0.3 * set().sens; };
+  const onKey = (e) => { if (!A.enabled || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const down = e.type === 'keydown'; if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); A.keys[e.code] = down; if (down && e.code === 'Space') A.jumpQ = true; if (down && e.code === 'KeyE' && !e.repeat) A.act(); if (down && e.code === 'KeyH' && !e.repeat) useHint(); if (down && e.code === 'KeyQ') A.yaw -= 0.3 * set().sens; if (down && e.code === 'KeyR') A.yaw += 0.3 * set().sens; };
   let drag = null; const onDown = (e) => { drag = { x: e.clientX, yaw: A.yaw }; }; const onMove = (e) => { if (drag) { const c = set(); A.yaw = drag.yaw + (e.clientX - drag.x) * 0.008 * c.sens * (c.invert ? -1 : 1); } }; const onUp = () => { drag = null; };
   const onClick = (e) => { const tt = e.target.closest('[data-tact],[data-tjump]'); if (!tt || !A.enabled) return; e.stopImmediatePropagation(); if (tt.dataset.tact != null) A.act(); else A.jumpQ = true; };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey); cv.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); document.addEventListener('click', onClick, true);
@@ -539,7 +540,8 @@ function makeAvatar(E, cv, o) {
 function hud3p(stats, msg, keysHint, quick) {
   const h = document.getElementById('hud2'); if (!h || !GM.running) return;
   const [kind, text] = (msg || '|').split('|');
-  h.innerHTML = `<div class="hudrow">${stats.map((s) => `<span class="stat"><b>${s[0]}</b>${s[1]}</span>`).join('')}</div>
+  const hUsed = GM.L && GM.hintLv === GM.L.level;
+  h.innerHTML = `<div class="hudrow">${stats.map((s) => `<span class="stat"><b>${s[0]}</b>${s[1]}</span>`).join('')}${GM.hint ? `<button type="button" class="hintb" data-ghint title="${esc(S.hintTitle)}" ${hUsed ? 'disabled' : ''}>${ic('bulb')}${hUsed ? S.hintSpent : S.hintBtn}</button>` : ''}</div>
     ${text ? `<p class="${kind === 'ok' ? 'okline' : kind === 'no' ? 'errline' : 'next'}">${kind === 'ok' ? ic('tick') : kind === 'no' ? ic('close') : ''} ${esc(text)}</p>` : ''}
     ${whyHTML()}
     <p class="keys">${S.keys(keysHint || S.hintGrabDrop)}</p>
@@ -547,6 +549,18 @@ function hud3p(stats, msg, keysHint, quick) {
   GM.quick = quick || [];
   const d = h.querySelector('details.quick'); if (d) d.addEventListener('toggle', () => { GM.quickOpen = d.open; });
 }
+document.addEventListener('click', (e) => { if (e.target.closest('[data-ghint]')) { e.stopImmediatePropagation(); useHint(); } }, true);
+/** Pista: una por nivel, cuesta 100 puntos. Cada juego define GM.hint() (devuelve false si no hay a qué darle pista). */
+function useHint() {
+  const L = GM.L; if (!GM.running || !GM.A || !GM.A.enabled || !GM.hint || !L) return;
+  if (GM.hintLv === L.level) { toast(S.hintUsed); return; }
+  const s0 = L.score; L.score = Math.max(0, L.score - 100); GM.hintLv = L.level;
+  if (!GM.hint()) { L.score = s0; GM.hintLv = -1; toast(S.hintNone); return; }
+  GM.hints = (GM.hints || 0) + 1; try { AU.sfx.coin(); } catch (e) {}
+  const said = String(L.msg || '').split('|')[1]; if (said && GM.A.say) GM.A.say(said, 4200); if (said) live(said);
+}
+/** Late unas veces para señalar algo (pista). */
+function pulse(E, obj, k = 1.35, n = 3) { if (!obj) return; const b = obj.scale.x; let i = 0; const go = () => { if (E.dead || i++ >= n) { obj.scale.setScalar(b); return; } E.tween(obj.scale, { x: b * k, y: b * k, z: b * k }, 220, () => E.tween(obj.scale, { x: b, y: b, z: b }, 220, go)); }; go(); }
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-quick]'); if (!t || !GM.running || !GM.quick) return; e.stopImmediatePropagation(); const q = GM.quick[+t.dataset.quick]; if (q && q.run) q.run(); }, true);
 function floorBox(E, x, z, w, d, top, matOpts) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), new THREE.MeshStandardMaterial(Object.assign({ color: 0x777777, roughness: 0.8 }, matOpts || {}))); m.position.set(x, top - 0.2, z); m.receiveShadow = true; m.castShadow = true; E.sc.add(m); return { mesh: m, col: { t: 'box', x, z, hw: w / 2, hd: d / 2, top } }; }
 function holoLabel(text, color, w) { const s = textSprite(text, { w: w || 560, size: 44, lines: 3, bg: color, fg: '#fff', border: 'rgba(255,255,255,.45)', scale: 0.0048 }); FADE.add(s); return s; }
@@ -743,6 +757,7 @@ function gRouter(cv) {
     L.msg || (A.carry ? '|' + S.rCarry(A.carry.userData.g.t) : '|' + S.rIdle), S.rKeys,
     A.carry ? K.map((k) => ({ label: S.rSend(C[k]), run: () => { const p = portals.find((x) => x.k === k); deliver(A.carry, p); } })) : L.packets.filter((p) => !p.userData.carried).slice(0, 3).map((p) => ({ label: S.rQuickGrab(esc(shortTitle(p.userData.g.t, 60))), run: () => { A.pick(p); hud(); } })));
   const origPick = A.pick; A.pick = (o) => { origPick(o); L.msg = ''; hud(); };
+  GM.hint = () => { const pk = A.carry || L.packets.find((p) => !p.userData.carried); if (!pk) return false; const p = portals.find((x) => x.k === pk.userData.g.p); pulse(E, p.ring); p.ring.material.color.set(0xffffff); setTimeout(() => p.ring.material.color.set(HX[p.k]), 1400); L.msg = '|' + S.hintGo(shortTitle(pk.userData.g.t, 60), C[p.k]); hud(); return true; };
   GM.cleanup = () => A.dispose(); GM.A = A; GM.L = L;
   E.start = async () => { Object.assign(L, { level: 0, ok: 0, lives: 3, score: 0, combo: 1, review: [], msg: '', used: new Set() }); [...L.packets].forEach(remove); setup(); GM.running = true; A.spawn(); await A.banner(S.level(1), LV[0].name); if (GM.running) { A.enabled = true; hud(); } };
   return E;
@@ -784,7 +799,7 @@ function gIsland(cv) {
     caps.forEach((c, i) => {
       const cr = crate(short(c.p[L.from][0].s), CLOUD_HEX(L.from)); cr.userData = { cap: c.id, name: short(c.p[L.from][0].s), home: new THREE.Vector3(LX + homes[i][0], TOP + 0.4, homes[i][1]), hint: S.mHint(C[L.to]) }; cr.position.copy(cr.userData.home); sc.add(cr); L.objs.push(cr); A.picks.push(cr);
       const ped = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.3, 20), new THREE.MeshStandardMaterial({ color: 0xe9e4d8 })); base.position.y = 0.15; base.castShadow = true; ped.add(base); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.04, 8, 32), new THREE.MeshBasicMaterial({ color: HX[L.to] })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.31; ped.add(ring); const lab = holoLabel(short(c.p[L.to][0].s), CLOUD_HEX(L.to)); lab.position.y = 1.6; ped.add(lab);
-      ped.position.set(RX + ps[i][0], TOP, ps[i][1]); ped.userData = { cap: c.id, ring, done: false }; sc.add(ped); L.objs.push(ped);
+      ped.position.set(RX + ps[i][0], TOP, ps[i][1]); ped.userData = { cap: c.id, ring, done: false, label: short(c.p[L.to][0].s) }; sc.add(ped); L.objs.push(ped);
       A.zones.push({ pos: ped.position, active: () => !ped.userData.done, accepts: (cr2) => place(cr2, ped), label: () => S.mDrop(short(c.p[L.to][0].s)) });
     });
     [[-2.6, 1.7, 0.8], [0, 2.4, -0.3], [2.6, 1.7, 0.6], [-5.2, 1.1, -2.6], [4.8, 1.1, 2.8]].forEach((p, i) => { let co; if (coinModel) { co = coinModel.clone(true); fitTo(co, 0.55, 'y'); } else co = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.06, 20), new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 0.6 })); co.position.set(p[0], p[1], p[2]); co.userData = { coin: true, base: p[1], plat: i < 3 ? plats[i] : null }; sc.add(co); L.objs.push(co); });
@@ -813,6 +828,7 @@ function gIsland(cv) {
     L.msg || '|' + S.mIdle, S.hintGrabDrop,
     A.carry ? A.zones.filter((z) => z.active()).map((z) => ({ label: esc(z.label()), run: () => z.accepts(A.carry) })) : A.picks.filter((p) => !p.userData.done).map((p) => ({ label: S.grab + esc(p.userData.name), run: () => { A.pick(p); hud(); } })));
   const op = A.pick; A.pick = (o) => { op(o); L.msg = ''; hud(); };
+  GM.hint = () => { const cr = A.carry || A.picks.find((p) => !p.userData.done); if (!cr) return false; const ped = L.objs.find((o) => o.userData && o.userData.ring && o.userData.cap === cr.userData.cap); if (!ped) return false; const r = ped.userData.ring; pulse(E, r, 1.5); r.material.color.set(0xffffff); setTimeout(() => { if (!ped.userData.done) r.material.color.set(HX[L.to]); }, 1400); L.msg = '|' + S.hintGo(cr.userData.name, ped.userData.label); hud(); return true; };
   GM.cleanup = () => A.dispose(); GM.A = A; GM.L = L;
   E.start = async () => { Object.assign(L, { level: 0, score: 0, coins: 0, mistakes: 0, review: [], msg: '' }); setup(); GM.running = true; await A.banner(S.level(1), LV[0].name + ' · ' + C[L.from] + ' → ' + C[L.to]); if (GM.running) { A.enabled = true; hud(); } };
   return E;
@@ -860,6 +876,7 @@ function gOncall(cv) {
     L.msg || (L.inc.length ? '|' + S.gGo : '|' + S.gCalm), S.gKeys,
     A.carry ? K.map((k) => ({ label: S.gHandoff(C[k]), run: () => handoff(A.carry, desks.find((d) => d.k === k)) })) : L.inc.map((i) => ({ label: S.gTake(i.id, esc(shortTitle(i.g.t, 50))), run: () => { A.pick(i.tk); hud(); } })));
   const op = A.pick; A.pick = (o) => { op(o); L.msg = ''; hud(); };
+  GM.hint = () => { const inc = (A.carry && A.carry.userData.inc) || L.inc.slice().sort((a, b) => a.left - b.left)[0]; if (!inc) return false; const d = desks.find((x) => x.k === inc.g.p); const s0 = d.glow.intensity; d.glow.intensity = 3.5; pulse(E, d.g, 1.08); setTimeout(() => { d.glow.intensity = s0; }, 1600); L.msg = '|' + S.hintGo('INC-' + inc.id, S.gTeam(C[d.k])); hud(); return true; };
   GM.cleanup = () => A.dispose(); GM.A = A; GM.L = L;
   E.start = async () => { [...L.inc].forEach((i) => sc.remove(i.tk)); Object.assign(L, { level: 0, res: 0, done: 0, lives: 3, score: 0, inc: [], used: new Set(), review: [], msg: '', raiseIn: 1 }); A.picks = []; setupLevel(); GM.running = true; A.spawn(); await A.banner(S.level(1), LV[0].name); if (GM.running) { A.enabled = true; hud(); } };
   return E;
@@ -919,6 +936,7 @@ function gTerminal(cv) {
     L.msg || (L.q ? '|' + L.q.text : ''), S.tKeys,
     L.tokens.filter((t) => !t.userData.carried).map((t) => ({ label: S.tAnswer(esc(t.userData.name)), run: () => insert(t) })));
   const op = A.pick; A.pick = (o) => { op(o); L.msg = ''; hud(); };
+  GM.hint = () => { if (!L.q) return false; const wrong = L.tokens.filter((t) => t.userData.v !== L.q.answer && t !== A.carry); const drop = shuffle(wrong).slice(0, Math.max(1, wrong.length - 1)); if (!wrong.length) return false; drop.forEach((t) => { burst(E, t.position, 0x9a9a9a, 14); sc.remove(t); }); L.tokens = L.tokens.filter((t) => !drop.includes(t)); A.picks = A.picks.filter((t) => !drop.includes(t)); L.msg = '|' + S.hintCut(drop.length); hud(); return true; };
   GM.cleanup = () => A.dispose(); GM.A = A; GM.L = L;
   screen([{ t: 'NUBE-A-NUBE BIOS v1.0', c: '#7dffb4' }, { t: S.tBoot(G.length), c: '#2f9e64' }, { t: S.tReady }]);
   E.start = async () => { Object.assign(L, { level: 0, n: 0, lives: 3, score: 0, streak: 0, review: [], msg: '', used: new Set() }); GM.running = true; A.spawn(); await A.banner(S.level(1), LV[0].name); if (GM.running) { A.enabled = true; ask(); } };
@@ -936,7 +954,7 @@ document.addEventListener('click', (e) => {
   if (d.whymore != null) { e.stopImmediatePropagation(); const w = GM.why; e.target.closest('.why3')?.remove(); if (!w || !GM.running) return; setPause(true); const c = document.querySelector('#ov .ovc'); if (c) c.querySelector('h2').insertAdjacentHTML('afterend', whyCard(w.g, w.ok)); return; }
   if (d.gsetclose != null) { e.stopImmediatePropagation(); closeSettings(); return; }
   if (d.gpause != null || d.gresume != null) { e.stopImmediatePropagation(); setPause(d.gpause != null); return; }
-  if (d.gstart != null || d.gdaily != null || d.gpractice != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.daily = d.gdaily != null ? dayKey(new Date()) : null; GM.drng = GM.daily ? seeded(GM.daily + ':' + GM.id) : null; GM.prac = d.gpractice != null && GM.lastMiss && GM.lastMiss.length ? GM.lastMiss.map((g) => g.key) : null; GM.pracCaps = GM.prac ? new Set(GM.lastMiss.map((g) => g.cap)) : null; GM.why = null; GM.sessNew = 0; GM.sessLv = []; GM.sessC = {}; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
+  if (d.gstart != null || d.gdaily != null || d.gpractice != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.daily = d.gdaily != null ? dayKey(new Date()) : null; GM.drng = GM.daily ? seeded(GM.daily + ':' + GM.id) : null; GM.prac = d.gpractice != null && GM.lastMiss && GM.lastMiss.length ? GM.lastMiss.map((g) => g.key) : null; GM.pracCaps = GM.prac ? new Set(GM.lastMiss.map((g) => g.cap)) : null; GM.why = null; GM.sessNew = 0; GM.sessLv = []; GM.sessC = {}; GM.hintLv = -1; GM.hints = 0; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
   if (d.gshare != null) { e.stopImmediatePropagation(); return copy(d.gshare, S.copied); }
 }, true);
 

@@ -242,3 +242,9 @@
 .play .pcl>span:not(.k2){display:inline-flex;align-items:center;gap:6px}
 .play .pcl i{width:9px;height:9px;border-radius:50%;background:var(--pc)}
 .play .pcl b{font-family:var(--mono);font-weight:600}
+
+/* Pista (una por nivel) */
+.play .hudrow .hintb{align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #e3b341;background:rgba(227,179,65,.12);color:var(--tx);font:inherit;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer}
+.play .hudrow .hintb .ix{color:#e3b341}
+.play .hudrow .hintb:disabled{opacity:.5;cursor:default;border-color:var(--bd,#888);background:transparent}
+.play.hc .hudrow .hintb{border-width:2px;background:transparent}
