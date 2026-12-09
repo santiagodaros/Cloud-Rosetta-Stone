@@ -41,7 +41,7 @@ const gotchas = impl ? [...impl.gotchas].sort((a, b) => SEVERITIES.indexOf(a.sev
   </header>
 
   <div class="rounded-lg border border-line bg-surface p-3" data-pagefind-ignore data-dg-wrap>
-    <Diagram layout={layout} contents={contents} color={meta.color} title={`${t(pattern.title, lang)} — ${meta.short}`} counts={counts} countLabel={s.explorerCount} />
+    <Diagram layout={layout} contents={contents} color={meta.color} title={`${t(pattern.title, lang)} — ${meta.short}`} counts={counts} countLabel={s.explorerCount} hint={s.dgSwipe} />
   </div>
 
   <div>

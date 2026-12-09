@@ -6,6 +6,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const href = (path: string) => `${base}/${path.replace(/^\//, '')}`;
 
 export const homeHref = (lang: Locale) => href(`${lang}/`);
+export const patternsHref = (lang: Locale) => href(`${lang}/patterns/`);
 export const capabilitiesHref = (lang: Locale) => href(`${lang}/capabilities/`);
 export const conceptsHref = (lang: Locale) => href(`${lang}/concepts/`);
 export const guideHref = (lang: Locale, from?: Provider) => href(`${lang}/guide/${from ? `${from}/` : ''}`);

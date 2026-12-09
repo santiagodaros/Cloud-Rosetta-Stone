@@ -3,7 +3,7 @@ import { BRAND } from '../lib/brand.ts';
 import '../styles/global.css';
 import { ui, LOCALES, PROVIDER_META, type Locale } from '../lib/i18n.ts';
 import { PROVIDERS } from '../lib/schema.ts';
-import { adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, playHref, practiceHref } from '../lib/paths.ts';
+import { adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, patternsHref, playHref, practiceHref } from '../lib/paths.ts';
 
 interface Props {
   lang: Locale;
@@ -26,7 +26,7 @@ const section = /^patterns\//.test(rest) ? 'patterns' : /^(capabilities|concepts
 const tabs = [
   { id: 'guide', label: s.guideNav, href: guideHref(lang) },
   { id: 'play', label: s.playNav, href: playHref(lang) },
-  { id: 'patterns', label: s.patterns, href: `${homeHref(lang)}#patterns` },
+  { id: 'patterns', label: s.patterns, href: patternsHref(lang) },
   { id: 'dictionary', label: s.dictionary, href: capabilitiesHref(lang) },
   { id: 'decide', label: s.decideTab, href: decideHref(lang) },
   { id: 'practice', label: s.practice, href: practiceHref(lang) },
@@ -110,6 +110,15 @@ const tabs = [
             // En mobile la barra scrollea: que la pestaña activa quede a la vista.
             var on = nav.querySelector('.lc-tab.on');
             if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+            // Degradado en el borde cuando hay más pestañas para deslizar.
+            var edges = function () {
+              var max = nav.scrollWidth - nav.clientWidth;
+              nav.classList.toggle('fade-l', max > 2 && nav.scrollLeft > 2);
+              nav.classList.toggle('fade-r', max > 2 && nav.scrollLeft < max - 2);
+            };
+            edges();
+            nav.addEventListener('scroll', edges, { passive: true });
+            addEventListener('resize', edges);
           })();
         </script>
         <div class="lc-topr">

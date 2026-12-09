@@ -1,8 +1,10 @@
 ---
 import { BRAND } from '../../../lib/brand.ts';
 import Base from '../../../layouts/Base.astro';
-import { LOCALES, t, ui, type Locale } from '../../../lib/i18n.ts';
+import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../../lib/i18n.ts';
 import { decideHref } from '../../../lib/paths.ts';
+import { computeFloor, formatUsd } from '../../../lib/pricing.ts';
+import { PROVIDERS } from '../../../lib/schema.ts';
 import { site } from '../../../lib/site.ts';
 
 export function getStaticPaths() {
@@ -11,23 +13,145 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const s = ui(lang);
-const decisions = site.decisions ?? [];
+const decisions = (site.decisions ?? []).map((d) => ({
+  d,
+  // Piso más bajo por nube entre sus opciones (el "desde").
+  from: PROVIDERS.map((p) => {
+    const totals = d.options
+      .filter((o) => o.provider === p)
+      .map((o) => (site.pricing ? computeFloor(o.floor, o.provider, site.pricing, site.prices).total : undefined))
+      .filter((x): x is number => typeof x === 'number');
+    return { p, min: totals.length ? Math.min(...totals) : undefined, n: d.options.filter((o) => o.provider === p).length };
+  }),
+}));
+const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>';
 ---
 
 <Base lang={lang} title={`${s.decideTitle} — ${BRAND.name}`} description={s.decideIntro} altPath="decide/">
   <h1 class="lc-h1">{s.decideTitle}</h1>
   <p class="lc-lead">{s.decideIntro}</p>
-  <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <ul class="dc-grid">
     {
-      decisions.map((d) => (
-        <li class="flex flex-col rounded-xl border border-line bg-surface p-5">
-          <h2 class="mb-2 text-lg leading-snug font-semibold">
-            <a class="text-fg no-underline hover:underline" href={decideHref(lang, d.id)}>{t(d.title, lang)}</a>
-          </h2>
-          <p class="mb-3 flex-1 text-sm text-muted">{t(d.intro, lang)}</p>
-          <p class="text-xs text-muted">{s.decideCount(d.options.length)}</p>
+      decisions.map(({ d, from }) => (
+        <li>
+          <a class="lc-card lift dc-card" href={decideHref(lang, d.id)}>
+            <span class="dc-title">{t(d.title, lang)}</span>
+            <span class="dc-intro">{t(d.intro, lang)}</span>
+            <span class="dc-k">{s.decideReqs}</span>
+            <span class="dc-reqs">
+              {d.requirements.slice(0, 4).map((r) => <span class="dc-req"><i aria-hidden="true" />{t(r.label, lang)}</span>)}
+            </span>
+            <span class="dc-from">
+              {from.map(({ p, min }) => (
+                <span class={`lc-pchip p-${p}`}>
+                  {PROVIDER_META[p].short}
+                  {min !== undefined && <span class="dc-usd">{s.decideFrom} {formatUsd(min, lang)}</span>}
+                </span>
+              ))}
+            </span>
+            <span class="dc-foot">
+              {s.decideCount(d.options.length)}
+              <span class="dc-arr" set:html={chev} />
+            </span>
+          </a>
         </li>
       ))
     }
   </ul>
 </Base>
+
+<style>
+  .dc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 18px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 64px;
+  }
+  .dc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: 24px;
+    color: var(--c-text);
+  }
+  .dc-title {
+    font-size: 21px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .dc-intro {
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--c-muted);
+  }
+  .dc-k {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+  .dc-reqs {
+    display: grid;
+    gap: 6px;
+  }
+  .dc-req {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+  .dc-req i {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    border-radius: 4px;
+    border: 1.6px solid var(--c-muted);
+  }
+  .dc-from {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .dc-from .lc-pchip {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .dc-usd {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .dc-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--c-muted);
+  }
+  .dc-arr {
+    display: inline-flex;
+    transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.4, 1);
+  }
+  .dc-arr :global(svg) {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .dc-card:hover .dc-arr {
+    transform: translateX(5px);
+  }
+  @media (max-width: 520px) {
+    .dc-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

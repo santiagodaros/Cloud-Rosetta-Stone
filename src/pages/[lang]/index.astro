@@ -799,6 +799,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   }
   .home-you-none {
     display: block;
+    text-align: center;
     background: none;
     font-weight: 500;
     color: var(--c-muted);
@@ -1094,6 +1095,30 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     }
     .home-row {
       grid-template-columns: 1fr;
+    }
+  }
+  /* En celular, las tres de hoy se deslizan en vez de apilarse (~900 px menos de scroll). */
+  @media (max-width: 640px) {
+    .home-trio {
+      display: flex;
+      gap: 12px;
+      margin: 32px -16px 0;
+      width: calc(100% + 32px);
+      padding: 4px 16px 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 16px;
+      scrollbar-width: none;
+    }
+    .home-trio::-webkit-scrollbar {
+      display: none;
+    }
+    .home-trio > :global(a) {
+      flex: 0 0 86%;
+      scroll-snap-align: start;
+    }
+    .home-trio :global(.today-body) {
+      -webkit-line-clamp: 3;
     }
   }
   @media (max-width: 520px) {

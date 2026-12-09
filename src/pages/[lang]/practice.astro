@@ -2,7 +2,7 @@
 import { BRAND } from '../../lib/brand.ts';
 import Base from '../../layouts/Base.astro';
 import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../lib/i18n.ts';
-import { examsHref, patternHref } from '../../lib/paths.ts';
+import { examsHref, patternHref, playHref } from '../../lib/paths.ts';
 import { maskProviderTerms } from '../../lib/mask.ts';
 import { examStatus } from '../../lib/content.ts';
 import { PROVIDERS } from '../../lib/schema.ts';
@@ -18,6 +18,7 @@ const s = ui(lang);
 // Todo se resuelve en build time: el cliente recibe JSON listo para mostrar.
 const cards = allGotchas.map(({ pattern, provider, gotcha: g, anchor }) => ({
   id: `${pattern.id}/${anchor}`,
+  key: `${pattern.id}:${provider}:${g.id}`,
   provider,
   pattern: t(pattern.title, lang),
   severity: s.severity[g.severity],
@@ -63,6 +64,7 @@ const providers = PROVIDERS.map((p) => ({ id: p, name: PROVIDER_META[p].short, c
 
   <noscript><p class="text-muted">{s.noJs}</p><style>#practice { display: none; }</style></noscript>
 
+  <div class="px-layout">
   <!-- Visible desde el HTML: revelarlo con JS empujaba el footer (CLS). -->
   <div id="practice" class="min-h-[640px] max-w-3xl">
     <div class="mb-4 flex flex-wrap items-center gap-3">
@@ -119,19 +121,66 @@ const providers = PROVIDERS.map((p) => ({ id: p, name: PROVIDER_META[p].short, c
     <div id="next-wrap" class="mt-4" hidden></div>
   </div>
 
+  <aside class="px-side" aria-labelledby="px-t" data-review={s.pxReview(1111).replace('1111', '{n}')}>
+    <h2 id="px-t" class="px-t">{s.pxTitle}</h2>
+    <p class="px-hint">{s.pxHint}</p>
+    <ul class="px-bars">
+      {
+        providers.map((p) => (
+          <li class="px-row" data-p={p.id} style={`--pc:${p.color}`}>
+            <span class="px-name">{p.name}</span>
+            <span class="px-track"><i /></span>
+            <span class="px-num">0/0</span>
+            <span class="px-sub"></span>
+          </li>
+        ))
+      }
+    </ul>
+    <p id="px-streak" class="px-streak" data-one={s.pxStreak(1)} data-many={s.pxStreak(2222).replace('2222', '{n}')} data-off={s.pxStreak(0)}></p>
+    <div class="px-links">
+      <a class="px-cta" href={playHref(lang)}>{s.pxPlay}</a>
+      <a class="lc-link" href={playHref(lang)}>{s.pxDaily}</a>
+      <a class="lc-link" href={examsHref(lang)}>{s.pxExams}</a>
+    </div>
+  </aside>
+  </div>
+
   <script is:inline type="application/json" id="practice-data" set:html={JSON.stringify({ cards, strings, providers })} />
 </Base>
 
 <script>
   import { demote, isDue, loadState, localDay, mastered, promote, saveState } from '../../lib/leitner.ts';
+  import { dayKey, isMastered, needsReview, record, streak, type Mem } from '../../lib/learning.ts';
+  import { DAILY_KEY, MEM_KEY } from '../../lib/route-client.ts';
 
   type Card = {
     id: string; provider: string; pattern: string; severity: string; sev: string; title: string; body: string;
-    maskedTitle: string; maskedBody: string; exams: string[]; source: string; href: string;
+    maskedTitle: string; maskedBody: string; exams: string[]; source: string; href: string; key: string;
   };
   type Data = { cards: Card[]; strings: Record<string, string>; providers: { id: string; name: string; color: string }[] };
 
   const data: Data = JSON.parse(document.getElementById('practice-data')!.textContent!);
+  const readMem = (): Mem => { try { return JSON.parse(localStorage.getItem(MEM_KEY) || '{}'); } catch { return {}; } };
+  /** Panel "Tu avance": dominadas y para repasar por nube, más la racha del repaso del día. */
+  function paintSide() {
+    const mem = readMem();
+    const side = document.querySelector<HTMLElement>('.px-side');
+    if (!side) return;
+    for (const row of side.querySelectorAll<HTMLElement>('.px-row')) {
+      const mine = data.cards.filter((c) => c.provider === row.dataset.p);
+      const m = mine.filter((c) => isMastered(mem[c.key])).length;
+      const r = mine.filter((c) => needsReview(mem[c.key])).length;
+      row.querySelector<HTMLElement>('.px-track i')!.style.width = `${mine.length ? Math.round((m / mine.length) * 100) : 0}%`;
+      row.querySelector('.px-num')!.textContent = `${m}/${mine.length}`;
+      row.querySelector('.px-sub')!.textContent = r ? side.dataset.review!.replace('{n}', String(r)) : '';
+    }
+    let days: string[] = [];
+    try { days = (JSON.parse(localStorage.getItem(DAILY_KEY) || '{}').days as string[]) || []; } catch { /* nada */ }
+    const n = streak(days, dayKey(new Date()));
+    const el = document.getElementById('px-streak')!;
+    el.textContent = n === 0 ? el.dataset.off! : n === 1 ? el.dataset.one! : el.dataset.many!.replace('{n}', String(n));
+  }
+  paintSide();
   const S = data.strings;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const root = $('practice');
@@ -289,6 +338,9 @@ const providers = PROVIDERS.map((p) => ({ id: p, name: PROVIDER_META[p].short, c
     const card = deck[i];
     const ok = provider === card.provider;
     score = { ok: score.ok + (ok ? 1 : 0), n: score.n + 1 };
+    // Lo que respondés acá suma al mismo avance que los juegos y el repaso del día.
+    try { localStorage.setItem(MEM_KEY, JSON.stringify(record(readMem(), card.key, ok, Date.now()))); } catch { /* sin storage */ }
+    paintSide();
     document.querySelectorAll<HTMLButtonElement>('.guess').forEach((b) => {
       b.disabled = true;
       if (b.dataset.guess !== card.provider) b.style.opacity = '0.4';
@@ -341,3 +393,115 @@ const providers = PROVIDERS.map((p) => ({ id: p, name: PROVIDER_META[p].short, c
   root.hidden = false;
   start();
 </script>
+
+<style>
+  .px-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 32px;
+    align-items: start;
+  }
+  .px-side {
+    position: sticky;
+    top: 90px;
+    padding: 22px;
+    border-radius: 24px;
+    background: var(--c-surface);
+    box-shadow: var(--shadow);
+  }
+  .px-t {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .px-hint {
+    margin: 4px 0 14px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--c-muted);
+  }
+  .px-bars {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .px-row {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 13.5px;
+  }
+  .px-name {
+    font-weight: 600;
+    color: var(--pc);
+  }
+  .px-track {
+    height: 7px;
+    border-radius: 7px;
+    background: var(--c-surface-2);
+    overflow: hidden;
+  }
+  .px-track i {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 7px;
+    background: var(--pc);
+    transition: width 0.5s;
+  }
+  .px-num {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .px-sub {
+    grid-column: 2 / 4;
+    font-size: 12px;
+    color: var(--c-muted);
+  }
+  .px-sub:empty {
+    display: none;
+  }
+  .px-streak {
+    margin: 16px 0 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--c-border);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .px-links {
+    display: grid;
+  }
+  .px-links .lc-link {
+    min-height: 36px;
+    font-size: 14.5px;
+  }
+  .px-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    margin-bottom: 6px;
+    border-radius: 980px;
+    background: var(--c-cta);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none !important;
+  }
+  .px-cta:hover {
+    filter: brightness(1.1);
+    color: #fff;
+  }
+  @media (max-width: 980px) {
+    .px-layout {
+      grid-template-columns: 1fr;
+    }
+    .px-side {
+      position: static;
+      max-width: 48rem;
+    }
+  }
+</style>

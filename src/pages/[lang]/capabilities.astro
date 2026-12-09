@@ -13,6 +13,9 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Locale;
 const s = ui(lang);
 const caps = [...site.capabilities].sort((a, b) => a.category.localeCompare(b.category) || t(a.name, lang).localeCompare(t(b.name, lang)));
+const cats = [...new Set(caps.map((c) => c.category))].map((c) => ({ id: c, n: caps.filter((x) => x.category === c).length }));
+const searchText = (cap: (typeof caps)[number]) =>
+  [t(cap.name, lang), t(cap.description, lang), ...PROVIDERS.flatMap((p) => { const e = cap.providers[p]; return 'services' in e ? e.services.map((x) => t(x.service, lang)) : []; })].join(' ');
 ---
 
 <Base lang={lang} title={`${s.dictionary} — ${BRAND.name}`} description={s.tagline} altPath="capabilities/">
@@ -20,16 +23,30 @@ const caps = [...site.capabilities].sort((a, b) => a.category.localeCompare(b.ca
   <DictionaryTabs lang={lang} current="services" />
   <p class="lc-lead">{s.tagline}</p>
 
-  <div class="flex flex-col gap-6" data-pagefind-body>
+  <div class="dx-bar" role="search">
+    <label class="dx-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+      <span class="sr-only">{s.dictSearch}</span>
+      <input id="dx-q" type="search" placeholder={s.dictSearch} autocomplete="off" />
+    </label>
+    <label class="dx-compact"><input id="dx-compact" type="checkbox" /> {s.dictCompact}</label>
+    <div class="dx-cats" role="group" aria-label={s.dictionary}>
+      <button type="button" class="dx-cat" data-cat="" aria-pressed="true">{s.dictAll} <b>{caps.length}</b></button>
+      {cats.map((c) => <button type="button" class="dx-cat" data-cat={c.id} aria-pressed="false">{s.cat[c.id] ?? c.id} <b>{c.n}</b></button>)}
+    </div>
+  </div>
+  <p id="dx-empty" class="text-muted" hidden>{s.dictEmpty}</p>
+
+  <div id="dx-list" class="flex flex-col gap-6" data-pagefind-body>
     {
       caps.map((cap) => (
-        <section id={cap.id} class="scroll-mt-4 rounded-xl border border-line bg-surface">
+        <section id={cap.id} class="dx-cap scroll-mt-40 rounded-xl border border-line bg-surface" data-cat={cap.category} data-text={searchText(cap).toLowerCase()}>
           <header class="border-b border-line p-4">
             <h2 class="text-lg font-semibold">
               <a class="text-fg no-underline hover:underline" href={`#${cap.id}`}>{t(cap.name, lang)}</a>
-              <span class="ml-2 align-middle text-xs font-normal text-muted">{cap.category}</span>
+              <span class="lc-chip ml-2 align-middle">{s.cat[cap.category] ?? cap.category}</span>
             </h2>
-            <p class="text-sm text-muted">{t(cap.description, lang)}</p>
+            <p class="dx-desc text-sm text-muted">{t(cap.description, lang)}</p>
           </header>
           <div class="grid gap-px bg-line md:grid-cols-3">
             {PROVIDERS.map((p) => {
@@ -48,7 +65,7 @@ const caps = [...site.capabilities].sort((a, b) => a.category.localeCompare(b.ca
                       {entry.services.map((svc) => (
                         <li>
                           <a class="font-medium" href={svc.docs} target="_blank" rel="noopener">{t(svc.service, lang)}</a>
-                          {svc.notes && <p class="text-xs text-muted">{t(svc.notes, lang)}</p>}
+                          {svc.notes && <p class="dx-note text-xs text-muted">{t(svc.notes, lang)}</p>}
                         </li>
                       ))}
                     </ul>
@@ -58,7 +75,7 @@ const caps = [...site.capabilities].sort((a, b) => a.category.localeCompare(b.ca
             })}
           </div>
           {cap.caveats.length > 0 && (
-            <div class="border-t border-line p-4 text-sm">
+            <div class="dx-cav border-t border-line p-4 text-sm">
               <p class="mb-1 text-xs font-semibold tracking-wide text-warn uppercase">⚠ {s.caveats}</p>
               {cap.caveats.map((c) => (
                 <p class="text-muted">{t(c, lang)}</p>
@@ -70,3 +87,161 @@ const caps = [...site.capabilities].sort((a, b) => a.category.localeCompare(b.ca
     }
   </div>
 </Base>
+
+<script>
+  // La barra se pega justo debajo del header, que cambia de alto al envolver los tabs.
+  const top = document.querySelector<HTMLElement>('.lc-top');
+  const setTop = () => {
+    const sticky = top && getComputedStyle(top).position === 'sticky';
+    document.documentElement.style.setProperty('--dx-top', `${sticky ? top!.offsetHeight : 0}px`);
+  };
+  setTop();
+  if (top) new ResizeObserver(setTop).observe(top);
+  const items = [...document.querySelectorAll<HTMLElement>('.dx-cap')];
+  const q = document.getElementById('dx-q') as HTMLInputElement;
+  const compact = document.getElementById('dx-compact') as HTMLInputElement;
+  const list = document.getElementById('dx-list')!;
+  const empty = document.getElementById('dx-empty')!;
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('.dx-cat')];
+  const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let cat = '';
+  const KEY = 'letra-chica:dict-compact';
+  try { compact.checked = localStorage.getItem(KEY) === '1'; } catch {}
+  const apply = () => {
+    const term = norm(q.value.trim());
+    let n = 0;
+    for (const it of items) {
+      const ok = (!cat || it.dataset.cat === cat) && (!term || norm(it.dataset.text!).includes(term));
+      it.hidden = !ok; if (ok) n++;
+    }
+    empty.hidden = n > 0;
+    list.classList.toggle('dx-compacted', compact.checked);
+  };
+  q.addEventListener('input', apply);
+  compact.addEventListener('change', () => { try { localStorage.setItem(KEY, compact.checked ? '1' : '0'); } catch {} apply(); });
+  for (const b of btns) b.addEventListener('click', () => {
+    cat = b.dataset.cat || '';
+    for (const x of btns) x.setAttribute('aria-pressed', String(x === b));
+    apply();
+  });
+  apply();
+</script>
+
+<style>
+  .dx-bar {
+    position: sticky;
+    top: var(--dx-top, 70px);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 0 -8px 22px;
+    padding: 10px 8px;
+    background: color-mix(in srgb, var(--c-bg) 88%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    backdrop-filter: saturate(1.6) blur(14px);
+  }
+  .dx-search {
+    flex: 1 1 280px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 980px;
+    background: var(--c-surface);
+    box-shadow: var(--shadow);
+  }
+  .dx-search svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--c-muted);
+    stroke-width: 2;
+    flex: none;
+  }
+  .dx-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    outline: none;
+  }
+  .dx-search:focus-within {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+  }
+  .dx-compact {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    font-size: 14px;
+    color: var(--c-muted);
+    cursor: pointer;
+  }
+  .dx-compact input {
+    width: 16px;
+    height: 16px;
+  }
+  .dx-cats {
+    flex-basis: 100%;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+  .dx-cat {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 980px;
+    border: 1px solid var(--c-border);
+    background: transparent;
+    color: var(--c-text);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .dx-cat b {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--c-muted);
+  }
+  .dx-cat[aria-pressed='true'] {
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-bg);
+  }
+  .dx-cat[aria-pressed='true'] b {
+    color: inherit;
+    opacity: 0.7;
+  }
+  .dx-cap[hidden] {
+    display: none;
+  }
+  .dx-compacted {
+    gap: 10px !important;
+  }
+  .dx-compacted .dx-desc,
+  .dx-compacted .dx-note,
+  .dx-compacted .dx-cav {
+    display: none;
+  }
+  .dx-compacted .dx-cap :global(header) {
+    padding-block: 10px;
+  }
+  .dx-compacted .dx-cap :global(.bg-surface.p-4) {
+    padding-block: 10px;
+  }
+  .dx-compacted .dx-cap :global(ul) {
+    gap: 2px;
+  }
+</style>

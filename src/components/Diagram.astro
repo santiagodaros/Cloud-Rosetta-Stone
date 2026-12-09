@@ -10,14 +10,17 @@ interface Props {
   counts?: Record<string, number>;
   /** Texto accesible para el contador. */
   countLabel?: (n: number) => string;
+  /** Pista para deslizar cuando el diagrama no entra a lo ancho (mobile). */
+  hint?: string;
 }
 
-const { layout, contents, color, title, counts = {}, countLabel = (n: number) => String(n) } = Astro.props;
+const { layout, contents, color, title, counts = {}, countLabel = (n: number) => String(n), hint } = Astro.props;
 const pad = 12;
 const markerId = `arrow-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
-<div class="overflow-x-auto">
+<div class="dg-wrap">
+<div class="dg-scroll overflow-x-auto">
 <svg
   viewBox={`${-pad} ${-pad} ${layout.width + pad * 2} ${layout.height + pad * 2}`}
   role="group"
@@ -104,3 +107,62 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 8)}`;
   }
 </svg>
 </div>
+{hint && <p class="dg-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18" /></svg>{hint}</p>}
+</div>
+
+<script>
+  // Si el diagrama no entra a lo ancho: degradado en el borde que queda y pista para deslizar.
+  const wraps = document.querySelectorAll<HTMLElement>('.dg-wrap');
+  const edge = (w: HTMLElement) => {
+    const sc = w.querySelector<HTMLElement>('.dg-scroll')!;
+    const max = sc.scrollWidth - sc.clientWidth;
+    w.classList.toggle('more', max > 4);
+    w.classList.toggle('fade-r', max > 4 && sc.scrollLeft < max - 4);
+    w.classList.toggle('fade-l', max > 4 && sc.scrollLeft > 4);
+    if (sc.scrollLeft > 24) w.classList.add('seen');
+  };
+  for (const w of wraps) {
+    w.querySelector('.dg-scroll')!.addEventListener('scroll', () => edge(w), { passive: true });
+    edge(w);
+  }
+  addEventListener('resize', () => wraps.forEach(edge));
+</script>
+
+<style>
+  .dg-scroll {
+    scrollbar-width: thin;
+  }
+  .dg-wrap.fade-r .dg-scroll {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+  }
+  .dg-wrap.fade-l .dg-scroll {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px);
+    mask-image: linear-gradient(90deg, transparent, #000 48px);
+  }
+  .dg-wrap.fade-l.fade-r .dg-scroll {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  }
+  .dg-hint {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    color: var(--c-muted);
+  }
+  .dg-hint svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .dg-wrap.more:not(.seen) .dg-hint {
+    display: flex;
+  }
+</style>
