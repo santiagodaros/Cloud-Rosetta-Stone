@@ -145,7 +145,7 @@ const providers = PROVIDERS.map((p) => ({ id: p, name: PROVIDER_META[p].short, c
   </aside>
   </div>
 
-  <script is:inline type="application/json" id="practice-data" set:html={JSON.stringify({ cards, strings, providers })} />
+  <script is:inline type="application/json" id="practice-data" set:html={JSON.stringify({ cards, strings, providers }).replace(/</g, '\\u003c')} />
 </Base>
 
 <script>

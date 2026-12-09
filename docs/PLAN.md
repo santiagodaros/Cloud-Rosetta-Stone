@@ -1,7 +1,18 @@
 # Nube a Nube — Plan de producto y ejecución
 
 > Plan vivo. Se actualiza al cerrar cada fase. Base: [`ANALISIS-END-TO-END.md`](./ANALISIS-END-TO-END.md).
-> Última actualización: 2026-10-06 (cierre de Fase 1).
+> Última actualización: 2026-10-24 (pausa de la Fase 4; foco en la confianza del contenido).
+
+## Estado al 2026-10-24
+
+El estado vivo (qué está hecho y qué falta) está en [`STATE.md`](./STATE.md); acá quedan las decisiones que cambian el plan.
+
+- **Fase 4 en pausa.** Ya hay más plataforma (PWA, MCP, widgets, matriz de decisión, ADR) que contenido revisado: 5 patrones publicados y 6 en borrador. No se agregan funciones nuevas hasta que haya revisores por nube.
+- **La verificación pasó a ser el cuello de botella, y se endureció.** La pre-verificación automática de los 74 gotchas encontró que cerca de un tercio tenía alguna afirmación que su fuente no respaldaba (`PRE-VERIFICACION.md`). Desde entonces: campo `verified_by` y badge "sin revisor externo", regla del validador que impide publicar un patrón sin al menos una revisión externa por nube, y un proceso de tres pasos para todo contenido nuevo (un agente escribe, otro lo verifica contra las fuentes oficiales, un tercero corrige). Guía para revisores en `REVISORES.md`.
+- **Los patrones nuevos entran en borrador** y se publican solo con revisión humana: `app-secrets`, `controlled-egress`, `hub-and-spoke`, `preventive-guardrails`, `centralized-audit-logging` y `protected-origin-cdn`.
+- **Renovate es el único bot de dependencias** (se descartó Dependabot). La app todavía no abrió su primer PR.
+- **El repo pasó a público el 2026-10-24** y con eso el CI de GitHub volvió a correr (estaba bloqueado por un límite de la cuenta en repos privados). Todo lo anterior se había validado en local con las mismas versiones y comandos del CI; la primera corrida real sobre `main` pasó 40 de 40 jobs (uno tras un reintento por un error de conexión del runner).
+
 
 ---
 
@@ -19,7 +30,7 @@ equivalente → Terraform verificado → piso de costo._ Las tablas 1:1 ya exist
 |---|---|---|
 | D1 | **Patrones, no servicios** | La unidad de contenido es `pattern.yaml` con topología abstracta compartida |
 | D2 | **Cada claim con fuente oficial** | `SourceUrl` solo acepta dominios oficiales; `sources.min(1)`; lychee en CI |
-| D3 | **Contenido fechado** | `verified_at` obligatorio; badge en UI; workflow semanal abre issue de frescura |
+| D3 | **Contenido fechado y revisado** | `verified_at` obligatorio; badge en UI; workflow semanal abre issue de frescura y de cola de revisión; `verified_by` y una revisión externa por nube para publicar (lo exige el validador) |
 | D4 | **IaC que compila y es seguro** | fmt + validate + `terraform test` (mock) + tflint + checkov en cada PR |
 | D5 | **Neutral** | Guía editorial "sin ganador"; CODEOWNERS por nube (ver §6) |
 | D6 | **Español primero, bilingüe** | `Localized.es` obligatorio; `en` con fallback visible |
@@ -122,9 +133,9 @@ el repo); el checklist está en [`docs/launch/README.md`](./launch/README.md).
 | F3-01 | **Modo quiz** a ciegas | ✅ | `/practice/`: el gotcha con nombres de producto tapados en build time (`src/lib/mask.ts`), el usuario adivina la nube; test que garantiza que ningún gotcha deja ver la marca |
 | F3-02 | Flashcards por examen | ✅ | Mismo `/practice/`, filtro por examen (`?exam=AZ-104`), "la sabía / repasar" |
 | F3-03 | Página por examen | ✅ | `content/exams.yaml` con estado derivado de `retires_on` (vigente → se retira → retirado). Re-etiquetado: AZ-500 → SC-500, AZ-204 → AI-200, SCS-C02 → SCS-C03. `/exams/`, `/exams/<código>/` y `/api/v1/exams.json` |
-| F3-04 | 5 patrones nuevos | 🟡 2 de 5 | ✅ **OIDC CI/CD → nube** (15 gotchas) · ✅ **DNS privado híbrido** (14 gotchas) · abiertos para contribuidores: hub-and-spoke (#15), secretos (#16), egress/NAT (#17) |
+| F3-04 | 5 patrones nuevos | 🟡 2 publicados, 6 en borrador | ✅ **OIDC CI/CD → nube** (15 gotchas) · ✅ **DNS privado híbrido** (14 gotchas) · en borrador, a la espera de revisión humana: hub-and-spoke (#15), secretos (#16), egress/NAT (#17), guardrails preventivos, auditoría centralizada y CDN con origen protegido |
 | F3-05 | Reviewers de AWS y GCP | 🟡 | Convocatoria en #18; falta difundirla en AWS UG y GDG LATAM |
-| F3-06 | Hacktoberfest | ✅ | 13 issues con `hacktoberfest` + [guía](HACKTOBERFEST.md). Falta el topic del repo (acción del maintainer) |
+| F3-06 | Hacktoberfest | ✅ | 13 issues con `hacktoberfest` + [guía](HACKTOBERFEST.md). Topics y descripción del repo ya aplicados |
 
 ### Fase 4 — Plataforma (en curso, desde 2026-10-06)
 
@@ -170,7 +181,7 @@ Lo que sigue depende de las decisiones de abajo.
 
 **Decisiones del mantenedor (bloquean su ítem):**
 
-- **F4-21** medir retención: Cloudflare Web Analytics o solo métricas proxy.
+- **F4-21** medir retención: ✅ decidido el 2026-10-24: solo métricas proxy, sin analytics (ver más abajo).
 - **F4-03** (hecho con fallback): para precios de GCP por API, crear el secret `GCP_BILLING_API_KEY` (Cloud
   Billing Catalog API); y habilitar "Allow GitHub Actions to create and approve pull requests" para que el
   workflow semanal abra el PR. **F4-04** Infracost sigue pidiendo su API key.
@@ -200,7 +211,7 @@ Lo que sigue depende de las decisiones de abajo.
 | F4-18 ✅ | **Widgets embebibles**: card de gotcha o comparación para blogs y Notion | Snippet `<iframe>`/HTML estático con link de vuelta; respeta CC BY-SA (atribución incluida) |
 | F4-19 ✅ | **PWA offline** (service worker + manifest) | Estudiar desde el celular sin conexión; sitio ya es estático |
 | F4-20 | **Votación del próximo patrón** con reacciones en GitHub Discussions, visible en el sitio | El ranking se lee en build time; la comunidad empuja el roadmap |
-| F4-21 | **Decisión: medir retención** sin romper "sin trackers": Cloudflare Web Analytics (sin cookies, sin perfilado) o solo métricas proxy (suscriptores RSS, tráfico de GitHub, descargas del dataset) | Decide el mantenedor antes de F4-09; si se adopta, actualizar README y D8 |
+| F4-21 | **Decisión: medir retención** sin romper "sin trackers": Cloudflare Web Analytics (sin cookies, sin perfilado) o solo métricas proxy (suscriptores RSS, tráfico de GitHub, descargas del dataset) | Decide el mantenedor antes de F4-09; si se adopta, actualizar README y D8 | **Decidido (2026-10-24): solo métricas proxy.** El "sin trackers, $0" es un diferencial (D8) y sin tráfico que lo justifique no vale romperlo. Se miran las estadísticas de tráfico de GitHub (vistas, clones, referrers), estrellas, forks y PR/issues externos. Se revisa si el proyecto llega a ~1.000 estrellas (el benchmark de la sección 5) o si aparece una pregunta que las métricas proxy no puedan responder.
 | F4-22 ✅ | **Isla interactiva sobre el diagrama ELK**: hover/foco traza rol o conexión; click fija un panel con bindings por nube y gotchas del tramo; recorridos predefinidos (escritura, token, expiración, perímetro); contador de gotchas por rol; equivalentes parciales punteados. En mobile: tap expande el rol inline | Encima del mismo layout de ADR-0003, sin LLM ni dependencia nueva. Requiere schema: `role` opcional por gotcha y `equivalence: full \| partial \| none` por binding (validación cruzada en `content.ts`) |
 | F4-23 ✅ | **Juegos 3D** en `/play/`: Enrutador, Migración, Guardia 3 AM y Terminal, con personaje en tercera persona, objetos para agarrar y llevar, y 3 niveles por juego. Controles táctiles en mobile y modo accesible por botones | Three.js r128 (dependencia `three`, ~700 KB minificado, solo se carga en `/play/`) y assets CC0/MIT en `public/assets/3d/` (ver `docs/ASSETS.md`). Código en `src/scripts/play/games.js`. Interfaz en es/en (`src/scripts/play/strings.js`, con test de paridad). Game feel: sacudón por trauma, hitstop, kick de FOV, puntos flotantes, squash & stretch, coyote time y buffer de salto, y Nubi, la nube que acompaña al personaje y reacciona a aciertos y errores. Música de fondo generativa por juego (Web Audio, sin archivos) que suma capas con cada nivel, y pantalla de Ajustes: volumen de música y efectos, sensibilidad e inversión de cámara, efectos de cámara, vibración y calidad gráfica. Pendiente: comprimir glTF |
 | F4-24 ✅ | **Guía "Vengo de…"** (`/guide/azure/`, `/aws/`, `/gcp/`): las 15 equivalencias del día a día, los conceptos que cambian de base y las 10 trampas que más duelen, con fuente; filtro por nube destino y copia en Markdown | Ranking en `src/lib/guide.ts`: severidad, si compara con la nube de origen y si es del mapa; con dos destinos se alternan. Sin contenido nuevo: todo sale del dataset publicado |
