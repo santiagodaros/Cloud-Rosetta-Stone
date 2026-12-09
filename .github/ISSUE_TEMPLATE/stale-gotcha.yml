@@ -1,5 +1,5 @@
-name: Gotcha desactualizado o incorrecto
-description: Un gotcha ya no es cierto, está incompleto o su fuente cambió.
+name: Advertencia desactualizada o incorrecta
+description: Una advertencia ya no es cierta, está incompleta o su fuente cambió.
 labels: [freshness, content]
 body:
   - type: input

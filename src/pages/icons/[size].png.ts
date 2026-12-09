@@ -12,7 +12,7 @@ export function getStaticPaths() {
 }
 
 const defs =
-  '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs>';
+  '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs>';
 const glyph =
   '<g fill="#fff" opacity=".55"><circle cx="8.6" cy="12.2" r="2.6"/><circle cx="11.6" cy="10.6" r="3.4"/><rect x="6" y="11.4" width="9.6" height="3.4" rx="1.7"/></g><g fill="#fff"><circle cx="16.4" cy="21" r="3.6"/><circle cx="20.6" cy="18.6" r="4.8"/><circle cx="25" cy="21.4" r="3.2"/><rect x="12.8" y="20" width="15.4" height="4.6" rx="2.3"/></g><path d="M15.6 8.4c3.6-.4 6.2 1.3 7.4 4.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><path d="M20.6 12.2l2.5.7.8-2.5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
 

@@ -16,6 +16,15 @@ export const VIEWS: { id: string; providers: Provider[] }[] = [
   { id: 'all', providers: [...PROVIDERS] },
 ];
 export const DEFAULT_VIEW = 'azure-vs-aws';
+/**
+ * Vista canónica: cada par existe en los dos órdenes con el mismo contenido (solo cambia qué
+ * columna va primero), así que el canónico es el orden alfabético. "all" es canónica de sí misma.
+ * El sitemap (astro.config.mjs) excluye las no canónicas con la misma regla.
+ */
+export const canonicalView = (viewId: string) => {
+  const m = viewId.match(/^([a-z]+)-vs-([a-z]+)$/);
+  return m && m[1] > m[2] ? `${m[2]}-vs-${m[1]}` : viewId;
+};
 
 /** Todos los gotchas publicados en una lista plana (exámenes, práctica, API). */
 export type GotchaEntry = { pattern: Pattern; provider: Provider; gotcha: Gotcha; anchor: string };

@@ -3,7 +3,7 @@ import { BRAND } from '../lib/brand.ts';
 import '../styles/global.css';
 import { ui, LOCALES, PROVIDER_META, type Locale } from '../lib/i18n.ts';
 import { PROVIDERS } from '../lib/schema.ts';
-import { adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, patternsHref, playHref, practiceHref } from '../lib/paths.ts';
+import { aboutHref, adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, patternsHref, playHref, practiceHref } from '../lib/paths.ts';
 
 interface Props {
   lang: Locale;
@@ -13,25 +13,53 @@ interface Props {
   altPath?: string;
   /** Path de la imagen OG relativo al sitio (ej. "og/es/home.png"). */
   ogImage?: string;
+  /** Paths completos por idioma (sin base), para páginas con slug distinto en cada idioma. Pisa a altPath. */
+  altPaths?: Partial<Record<Locale, string>>;
+  /** Canonical distinto de la URL actual (path sin base, ej. "es/patterns/x/aws-vs-azure/"). */
+  canonicalPath?: string;
+  /** Páginas que no deben indexarse (búsqueda, offline). */
+  noindex?: boolean;
 }
 
-const { lang, title, description, altPath = '', ogImage = `og/${lang}/home.png` } = Astro.props;
+const { lang, title, description, altPath = '', ogImage = `og/${lang}/home.png`, altPaths, canonicalPath, noindex = false } = Astro.props;
+const altFor = (l: Locale) => altPaths?.[l] ?? `${l}/${altPath}`;
+const author = BRAND.author;
 const s = ui(lang);
 const repo = BRAND.repo;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = new URL(canonicalPath ? href(canonicalPath) : Astro.url.pathname, Astro.site);
 const ogImageUrl = new URL(href(ogImage), Astro.site).href;
 // Pestaña activa según la sección de la URL (sin prefijo de idioma).
 const rest = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '').replace(/^\/(es|en)\//, '');
-const section = /^patterns\//.test(rest) ? 'patterns' : /^(capabilities|concepts|terraform)\//.test(rest) ? 'dictionary' : /^decide\//.test(rest) ? 'decide' : /^practice\//.test(rest) ? 'practice' : /^exams\//.test(rest) ? 'exams' : /^guide\//.test(rest) ? 'guide' : /^play\//.test(rest) ? 'play' : '';
-const tabs = [
-  { id: 'guide', label: s.guideNav, href: guideHref(lang) },
-  { id: 'play', label: s.playNav, href: playHref(lang) },
+// Sección activa según la URL (sin prefijo de idioma). La navegación son cuatro grupos:
+// Patrones · Diccionario · Herramientas (Decidir, Migrar, ADR) · Aprender (Guía, Jugar, Practicar, Exámenes).
+const page = (rest.match(/^(patterns|capabilities|concepts|terraform|decide|migrate|adr|guide|play|practice|exams)\//) ?? [])[1] ?? '';
+type NavLink = { id: string; label: string; hint?: string; href: string };
+type NavGroup = { id: string; label: string; href?: string; items?: NavLink[] };
+const nav: NavGroup[] = [
   { id: 'patterns', label: s.patterns, href: patternsHref(lang) },
   { id: 'dictionary', label: s.dictionary, href: capabilitiesHref(lang) },
-  { id: 'decide', label: s.decideTab, href: decideHref(lang) },
-  { id: 'practice', label: s.practice, href: practiceHref(lang) },
-  { id: 'exams', label: s.examsNav, href: examsHref(lang) },
+  {
+    id: 'tools',
+    label: s.navTools,
+    items: [
+      { id: 'decide', label: s.decideTab, hint: s.navHint.decide, href: decideHref(lang) },
+      { id: 'migrate', label: s.migrateTab, hint: s.navHint.migrate, href: migrateHref(lang) },
+      { id: 'adr', label: s.adrTab, hint: s.navHint.adr, href: adrHref(lang) },
+    ],
+  },
+  {
+    id: 'learn',
+    label: s.navLearn,
+    items: [
+      { id: 'guide', label: s.guideNav, hint: s.navHint.guide, href: guideHref(lang) },
+      { id: 'play', label: s.playNav, hint: s.navHint.play, href: playHref(lang) },
+      { id: 'practice', label: s.practice, hint: s.navHint.practice, href: practiceHref(lang) },
+      { id: 'exams', label: s.examsNav, hint: s.navHint.exams, href: examsHref(lang) },
+    ],
+  },
 ];
+const groupOf = (id: string) => (['capabilities', 'concepts', 'terraform'].includes(id) ? 'dictionary' : (nav.find((g) => g.id === id || g.items?.some((i) => i.id === id))?.id ?? ''));
+const section = groupOf(page);
 ---
 
 <!doctype html>
@@ -42,7 +70,9 @@ const tabs = [
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical.href} />
-    {LOCALES.map((l) => <link rel="alternate" hreflang={l} href={new URL(href(`${l}/${altPath}`), Astro.site).href} />)}
+    {LOCALES.map((l) => <link rel="alternate" hreflang={l} href={new URL(href(altFor(l)), Astro.site).href} />)}
+    <meta name="author" content={author.name} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -69,6 +99,7 @@ const tabs = [
     <link rel="alternate" type="application/atom+xml" title={`${BRAND.name} — ${s.changesTitle}`} href={href(`${lang}/feed.xml`)} />
   </head>
   <body class="min-h-screen">
+    <a class="lc-skip" href="#contenido">{s.skipToContent}</a>
     <header class="lc-top">
       <div class="lc-topin">
         <a href={homeHref(lang)} class="lc-logo">
@@ -78,53 +109,90 @@ const tabs = [
         <nav class="lc-tabs" aria-label={s.navSections}>
           <span class="lc-thumb" aria-hidden="true"></span>
           {
-            tabs.map((tb) => (
-              <a
-                class:list={['lc-tab', { on: tb.id === section }]}
-                href={tb.href}
-                aria-current={tb.id === section ? 'page' : undefined}
-                style={`view-transition-name: lc-tab-${tb.id}`}
-              >
-                {tb.label}
-              </a>
-            ))
+            nav.map((g) =>
+              g.items ? (
+                <div class="lc-dd">
+                  <button
+                    type="button"
+                    class:list={['lc-tab', { on: g.id === section }]}
+                    aria-expanded="false"
+                    aria-controls={`lc-dd-${g.id}`}
+                    style={`view-transition-name: lc-tab-${g.id}`}
+                  >
+                    {g.label}
+                    <svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+                  </button>
+                  <div class="lc-ddm" id={`lc-dd-${g.id}`} hidden>
+                    {g.items.map((i) => (
+                      <a href={i.href} aria-current={i.id === page ? 'page' : undefined}>
+                        <strong>{i.label}</strong>
+                        <span>{i.hint}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <a
+                  class:list={['lc-tab', { on: g.id === section }]}
+                  href={g.href}
+                  aria-current={g.id === section ? 'page' : undefined}
+                  style={`view-transition-name: lc-tab-${g.id}`}
+                >
+                  {g.label}
+                </a>
+              ),
+            )
           }
         </nav>
         <script is:inline>
-          // Pastilla de la pestaña activa: se ubica antes del primer pintado para que la
-          // transición entre páginas (view transitions) la deslice de una pestaña a la otra.
+          // Pastilla del grupo activo: se ubica antes del primer pintado para que la transición
+          // entre páginas (view transitions) la deslice de un grupo al otro.
           (function () {
             const nav = document.currentScript.previousElementSibling;
             const thumb = nav.firstElementChild;
             const place = function () {
               const on = nav.querySelector('.lc-tab.on');
-              if (!on) return (thumb.style.display = 'none');
+              if (!on || !on.offsetWidth) return (thumb.style.display = 'none');
               thumb.style.display = '';
-              thumb.style.left = on.offsetLeft + 'px';
-              thumb.style.width = on.offsetWidth + 'px';
+              const a = on.getBoundingClientRect();
+              const b = nav.getBoundingClientRect();
+              thumb.style.left = a.left - b.left - nav.clientLeft + 'px';
+              thumb.style.width = a.width + 'px';
             };
             place();
             nav.classList.add('has-thumb');
             addEventListener('resize', place);
             if (document.fonts) document.fonts.ready.then(place);
-            // En mobile la barra scrollea: que la pestaña activa quede a la vista.
-            const on = nav.querySelector('.lc-tab.on');
-            if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
-            // Degradado en el borde cuando hay más pestañas para deslizar.
-            const edges = function () {
-              const max = nav.scrollWidth - nav.clientWidth;
-              nav.classList.toggle('fade-l', max > 2 && nav.scrollLeft > 2);
-              nav.classList.toggle('fade-r', max > 2 && nav.scrollLeft < max - 2);
-            };
-            edges();
-            nav.addEventListener('scroll', edges, { passive: true });
-            addEventListener('resize', edges);
           })();
         </script>
         <div class="lc-topr">
           <a class="lc-iconbtn" href={href(`${lang}/search/`)} aria-label={s.search} title={s.search}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
           </a>
+          <button type="button" class="lc-iconbtn lc-menubtn" popovertarget="lc-menu" aria-label={s.navMenu} title={s.navMenu}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+          </button>
+          <nav id="lc-menu" class="lc-menu" popover aria-label={s.navSections}>
+            {
+              nav.map((g) =>
+                g.items ? (
+                  <div class="lc-mgroup">
+                    <p>{g.label}</p>
+                    {g.items.map((i) => (
+                      <a href={i.href} aria-current={i.id === page ? 'page' : undefined}>
+                        {i.label}
+                        <span>{i.hint}</span>
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <a class="lc-mtop" href={g.href} aria-current={g.id === section ? 'page' : undefined}>
+                    {g.label}
+                  </a>
+                ),
+              )
+            }
+          </nav>
           <button type="button" class="lc-iconbtn" popovertarget="lc-prefs" aria-label={s.prefs} title={s.prefs}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
           </button>
@@ -158,7 +226,7 @@ const tabs = [
                     l === lang ? (
                       <span class="on" aria-current="page">{l.toUpperCase()}</span>
                     ) : (
-                      <a href={href(`${l}/${altPath}`)} hreflang={l} lang={l}>{l.toUpperCase()}</a>
+                      <a href={href(altFor(l))} hreflang={l} lang={l}>{l.toUpperCase()}</a>
                     ),
                   )
                 }
@@ -168,7 +236,7 @@ const tabs = [
         </div>
       </div>
     </header>
-    <main class="lc-main mx-auto max-w-[1180px] px-4 py-10 sm:px-[22px]">
+    <main id="contenido" tabindex="-1" class="lc-main mx-auto max-w-[1180px] px-4 py-10 sm:px-[22px]">
       <slot />
     </main>
     <footer class="lc-foot">
@@ -176,6 +244,10 @@ const tabs = [
         <div class="flex flex-col gap-2">
           <p class="max-w-xl">{s.disclaimer}</p>
           <p>{s.license}</p>
+          <p>
+            {s.builtBy} <a href={author.portfolio} rel="author">{author.name}</a>
+            {author.linkedin && (<> · <a href={author.linkedin} rel="me noopener">LinkedIn</a></>)}
+          </p>
           <p id="offline-status" aria-live="polite" hidden></p>
         </div>
         <nav class="flex flex-col gap-1.5" aria-label={s.footTools}>
@@ -187,6 +259,7 @@ const tabs = [
         </nav>
         <nav class="flex flex-col gap-1.5" aria-label={s.footProject}>
           <p class="font-semibold text-fg">{s.footProject}</p>
+          <a href={aboutHref(lang)}>{s.aboutNav}</a>
           <a href={href(`${lang}/methodology/`)}>{s.methodology}</a>
           <a href={href(`${lang}/changes/`)}>{s.changesNav}</a>
           <a href={href('api/v1/index.json')}>{s.openData}</a>
@@ -200,6 +273,40 @@ const tabs = [
       import { trackRoute } from '../lib/route-client.ts';
 
       trackRoute(location.pathname);
+
+      // Desplegables de la navegación (escritorio): uno abierto a la vez; se cierran al
+      // tocar afuera, con Escape (vuelve el foco al botón) o al salir con Tab.
+      const dds = [...document.querySelectorAll<HTMLElement>('.lc-dd')];
+      const closeAll = (except?: HTMLElement) =>
+        dds.forEach((dd) => {
+          if (dd === except) return;
+          dd.querySelector('button')!.setAttribute('aria-expanded', 'false');
+          dd.querySelector<HTMLElement>('.lc-ddm')!.hidden = true;
+        });
+      dds.forEach((dd) => {
+        const btn = dd.querySelector('button')!;
+        const menu = dd.querySelector<HTMLElement>('.lc-ddm')!;
+        btn.addEventListener('click', () => {
+          const open = btn.getAttribute('aria-expanded') !== 'true';
+          closeAll(dd);
+          btn.setAttribute('aria-expanded', String(open));
+          menu.hidden = !open;
+        });
+        dd.addEventListener('focusout', (e) => {
+          if (!dd.contains(e.relatedTarget as Node | null)) closeAll();
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!dds.some((dd) => dd.contains(e.target as Node))) closeAll();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const open = dds.find((dd) => dd.querySelector('button')!.getAttribute('aria-expanded') === 'true');
+        if (open) {
+          closeAll();
+          open.querySelector('button')!.focus();
+        }
+      });
 
       const picker = document.getElementById('origin-picker');
       const select = document.getElementById('origin-select') as HTMLSelectElement | null;

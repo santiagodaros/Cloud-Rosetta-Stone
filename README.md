@@ -2,7 +2,7 @@
 
 **La letra chica del multicloud: dónde se rompe la analogía entre Azure, AWS y GCP, con fuentes oficiales y Terraform verificado.**
 
-_The fine print of multicloud — Spanish first, English included._
+_Nube a Nube — the fine print of multicloud. Spanish first, English included._
 
 [![CI](https://github.com/santiagodaros/Cloud-Rosetta-Stone/actions/workflows/ci.yml/badge.svg)](https://github.com/santiagodaros/Cloud-Rosetta-Stone/actions/workflows/ci.yml)
 [![Código: MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-blue)](LICENSE)
@@ -16,6 +16,8 @@ efímero, o que un `Deny` por `aws:SourceVpce` te deja afuera de tu propio bucke
 **patrones completos**, no servicios sueltos, y cada diferencia viene con su **fuente oficial y fecha de verificación**.
 
 ![Comparador: Ingesta privada de objetos con TTL, AWS vs Azure](docs/assets/comparador.png)
+
+Hecho y mantenido por [Santiago Da Ros](https://portfolio-santiagodaros.vercel.app), ingeniero de cloud e infraestructura (Azure). Más en [Acerca](https://cloud-rosetta-stone.vercel.app/es/acerca/).
 
 ## Qué hay
 

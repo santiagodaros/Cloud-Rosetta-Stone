@@ -1,0 +1,100 @@
+---
+/**
+ * Página "Acerca" (/es/acerca/ y /en/about/): quién lo mantiene, por qué existe, cómo se
+ * verifica y cómo contribuir. Slug distinto por idioma, por eso vive fuera de [lang]/.
+ */
+import { BRAND } from '../lib/brand.ts';
+import Base from '../layouts/Base.astro';
+import { ui, type Locale } from '../lib/i18n.ts';
+import { href } from '../lib/paths.ts';
+import { allGotchas, publishedPatterns } from '../lib/site.ts';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const s = ui(lang);
+const es = lang === 'es';
+const { author, repo } = BRAND;
+const reviewed = allGotchas.filter(({ gotcha }) => Boolean(gotcha.verified_by)).length;
+const reviewerIssue = `${repo}/issues/new?template=become-reviewer.yml`;
+const description = es
+  ? `Quién mantiene ${BRAND.name}, por qué existe, cómo se verifica cada advertencia y cómo sumarte.`
+  : `Who maintains ${BRAND.name}, why it exists, how every gotcha is verified and how to contribute.`;
+---
+
+<Base lang={lang} title={`${s.aboutTitle} — ${BRAND.name}`} description={description} altPaths={{ es: 'es/acerca/', en: 'en/about/' }}>
+  <article class="max-w-3xl" data-pagefind-body>
+    <h1 class="lc-h1">{s.aboutTitle}</h1>
+    <p class="lc-lead">{s.tagline}</p>
+
+    <section class="mb-8">
+      <h2 class="mb-2 text-lg font-semibold">{es ? 'Quién lo mantiene' : 'Who maintains it'}</h2>
+      <p class="text-muted">
+        {
+          es ? (
+            <>
+              Lo hace <a href={author.portfolio} rel="author">{author.name}</a>, ingeniero de cloud e infraestructura en Argentina. Trabaja todos los
+              días con Azure (AZ-104, AZ-305, AZ-400, AZ-800/801) y armó el sitio para cruzar a AWS y GCP sin arrastrar supuestos de una nube a otra.
+            </>
+          ) : (
+            <>
+              Built by <a href={author.portfolio} rel="author">{author.name}</a>, a cloud and infrastructure engineer in Argentina. He works with Azure
+              every day (AZ-104, AZ-305, AZ-400, AZ-800/801) and built the site to move into AWS and GCP without carrying assumptions from one cloud to
+              the next.
+            </>
+          )
+        }
+        {author.linkedin && (<> · <a href={author.linkedin} rel="me noopener">LinkedIn</a></>)}
+      </p>
+    </section>
+
+    <section class="mb-8">
+      <h2 class="mb-2 text-lg font-semibold">{es ? 'Por qué existe' : 'Why it exists'}</h2>
+      <p class="text-muted">
+        {
+          es
+            ? 'Las tablas de equivalencias dicen que Service Bus es SQS y que Blob Storage es S3. Sirven para orientarse, pero la analogía se rompe en los detalles que después cuestan una caída o una factura: un tope distinto, un default al revés, un permiso que en una nube alcanza y en otra no. Este sitio junta esos detalles por patrón completo, no por servicio suelto, y dice qué hacer con cada uno.'
+            : 'Equivalence charts say Service Bus is SQS and Blob Storage is S3. They help you get your bearings, but the analogy breaks in the details that later cost an outage or a bill: a different limit, an inverted default, a permission that is enough on one cloud and not on another. This site collects those details per complete pattern, not per isolated service, and says what to do about each one.'
+        }
+      </p>
+    </section>
+
+    <section class="mb-8">
+      <h2 class="mb-2 text-lg font-semibold">{es ? 'Cómo se verifica' : 'How it is verified'}</h2>
+      <ul class="flex list-disc flex-col gap-1.5 pl-5 text-muted">
+        <li>{es ? 'Cada advertencia cita documentación oficial y tiene la fecha en que se leyó la fuente.' : 'Every gotcha cites official documentation and carries the date its source was read.'}</li>
+        <li>{es ? 'El Terraform de cada patrón pasa terraform validate, terraform test, tflint y checkov en cada cambio.' : 'Each pattern’s Terraform passes terraform validate, terraform test, tflint and checkov on every change.'}</li>
+        <li>
+          {
+            es
+              ? `Revisión externa: ${reviewed} de ${allGotchas.length} advertencias tienen revisor externo. El resto las verificó solo el mantenedor, y cada patrón lo indica.`
+              : `External review: ${reviewed} of ${allGotchas.length} gotchas have an external reviewer. The rest were verified by the maintainer alone, and each pattern says so.`
+          }
+        </li>
+      </ul>
+      <p class="mt-3 text-sm text-muted">
+        <a href={href(`${lang}/methodology/`)}>{es ? 'Metodología completa →' : 'Full methodology →'}</a>
+      </p>
+    </section>
+
+    <section class="mb-8">
+      <h2 class="mb-2 text-lg font-semibold">{es ? 'Cómo contribuir' : 'How to contribute'}</h2>
+      <ul class="flex list-disc flex-col gap-1.5 pl-5 text-muted">
+        <li>
+          {es ? '¿Tenés experiencia real en AWS o GCP? ' : 'Real-world AWS or GCP experience? '}
+          <a href={reviewerIssue}>{es ? 'Sumate como revisor de una nube' : 'Become a reviewer for a cloud'}</a>
+          {es ? ': unos minutos por mes alcanzan.' : ': a few minutes a month is enough.'}
+        </li>
+        <li>{es ? 'Cada advertencia tiene un botón para reportarla como desactualizada.' : 'Every gotcha has a button to report it as outdated.'}</li>
+        <li>
+          <a href={`${repo}/blob/main/CONTRIBUTING.md`}>{es ? 'Guía para contribuir' : 'Contributing guide'}</a>
+          {es ? ` (en español): agregar advertencias, patrones o traducciones. Hoy hay ${publishedPatterns.length} patrones publicados.` : ` (in Spanish): add gotchas, patterns or translations. ${publishedPatterns.length} patterns are published today.`}
+        </li>
+      </ul>
+    </section>
+
+    <p class="text-sm text-muted">{s.disclaimer}</p>
+  </article>
+</Base>

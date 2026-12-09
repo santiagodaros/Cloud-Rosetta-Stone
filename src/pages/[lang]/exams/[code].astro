@@ -24,7 +24,11 @@ for (const e of entries) byPattern.set(e.pattern.id, [...(byPattern.get(e.patter
 const newIssue = `${BRAND.repo}/issues/new?title=${encodeURIComponent(`[gotcha] ${exam.code}: `)}`;
 ---
 
-<Base lang={lang} title={`${exam.code}: ${s.examsTitle} — ${BRAND.name}`} description={`${exam.name} · ${s.gotchaCount(entries.length)}`} altPath={`exams/${exam.code.toLowerCase()}/`}>
+<Base lang={lang} title={`${exam.code}: ${s.examsTitle} — ${BRAND.name}`} description={
+    lang === 'es'
+      ? `${exam.code} (${exam.name}): ${s.gotchaCount(entries.length)} multicloud que cruzan el examen, cada una con fuente oficial y fecha de verificación.`
+      : `${exam.code} (${exam.name}): ${s.gotchaCount(entries.length)} across clouds that touch this exam, each with an official source and a verification date.`
+  } altPath={`exams/${exam.code.toLowerCase()}/`}>
   <p class="mb-2 text-sm"><a href={examsHref(lang)}>← {s.examsTitle}</a></p>
   <header class="mb-8 max-w-3xl" data-pagefind-body>
     <p class="mb-1 text-xs font-bold tracking-wide uppercase" style={`color: ${PROVIDER_META[exam.provider].color}`}>

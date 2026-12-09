@@ -4,10 +4,10 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { fileURLToPath } from 'node:url';
 
-const data = process.env.LETRA_CHICA_DATA ?? fileURLToPath(new URL('../../dist/api/v1', import.meta.url));
+const data = process.env.NUBE_A_NUBE_DATA ?? process.env.LETRA_CHICA_DATA ?? fileURLToPath(new URL('../../dist/api/v1', import.meta.url));
 const server = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 const client = new Client({ name: 'smoke', version: '0' });
-await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], env: { ...process.env, LETRA_CHICA_DATA: data } }));
+await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], env: { ...process.env, NUBE_A_NUBE_DATA: data } }));
 
 const expectText = async (name, args, pattern) => {
   const res = await client.callTool({ name, arguments: args });

@@ -135,7 +135,7 @@ cost:
   fixed_cost_drivers: []
   notes:
     es: >-
-      Sin costo fijo: Private Google Access no tiene cargo. Ojo con soft delete (ver gotcha): es el costo oculto de
+      Sin costo fijo: Private Google Access no tiene cargo. Ojo con soft delete (ver advertencia): es el costo oculto de
       este patrón en GCP.
     en: >-
       No fixed cost: Private Google Access is free. Watch out for soft delete (see gotcha): it's this pattern's

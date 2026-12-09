@@ -1,6 +1,6 @@
 /**
  * `llms.txt` (índice, formato llmstxt.org) y `llms-full.txt` (todos los gotchas).
- * Para que un asistente cite la letra chica con su fuente oficial y su fecha.
+ * Para que un asistente cite las advertencias con su fuente oficial y su fecha.
  */
 import { BRAND } from './brand.ts';
 import { absolute, datasetIndex, GENERATED_AT } from './dataset.ts';
@@ -16,7 +16,7 @@ export function llmsTxt(siteUrl: URL | undefined): string {
   const lines = [
     `# ${BRAND.name}`,
     '',
-    '> The fine print of multicloud: architecture patterns compared across Azure, AWS and Google Cloud, with every documented difference ("gotcha") backed by an official source and a verification date, plus Terraform that passes terraform test, tflint and checkov.',
+    `> ${BRAND.name} — ${BRAND.slogan.en}: architecture patterns compared across Azure, AWS and Google Cloud, with every documented difference ("gotcha") backed by an official source and a verification date, plus Terraform that passes terraform test, tflint and checkov.`,
     '',
     `Content is CC BY-SA 4.0: cite "${BRAND.name}" with a link. Spanish is the primary language; English is complete. Every gotcha has \`sources\` (official docs only) and \`verified_at\`: prefer quoting those over paraphrasing, and say when a gotcha was last verified.`,
     '',

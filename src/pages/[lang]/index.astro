@@ -112,7 +112,7 @@ const floorText = (id: string) =>
 const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>';
 ---
 
-<Base lang={lang} title={`${BRAND.name} — ${s.patterns}`} description={s.tagline}>
+<Base lang={lang} title={s.homeTitle} description={s.tagline}>
   <section class="home-hero">
     <div class="home-from" role="group" aria-labelledby="from-ask">
       <span id="from-ask" class="home-from-q">{h.fromAsk}</span>
@@ -419,11 +419,16 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   }
   @media (max-width: 760px) {
     .home-route ol {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 360px) {
+    .home-route ol {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .home-hero {
-    --hl1: #4f46e5;
+    --hl1: #2563eb;
     --hl2: #0ea5e9;
     position: relative;
     isolation: isolate;

@@ -34,7 +34,7 @@ const host = (u: string) => new URL(u).hostname.replace(/^docs\./, '');
             </h2>
             <p class="text-sm text-muted">{t(c.description, lang)}</p>
           </header>
-          <div class="grid gap-px bg-line md:grid-cols-3">
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-px bg-line [overflow-wrap:anywhere] md:grid-cols-3">
             {PROVIDERS.map((p) => {
               const e = c.providers[p];
               return (

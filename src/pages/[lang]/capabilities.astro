@@ -18,7 +18,11 @@ const searchText = (cap: (typeof caps)[number]) =>
   [t(cap.name, lang), t(cap.description, lang), ...PROVIDERS.flatMap((p) => { const e = cap.providers[p]; return 'services' in e ? e.services.map((x) => t(x.service, lang)) : []; })].join(' ');
 ---
 
-<Base lang={lang} title={`${s.dictionary} — ${BRAND.name}`} description={s.tagline} altPath="capabilities/">
+<Base lang={lang} title={`${s.dictionary} — ${BRAND.name}`} description={
+    lang === 'es'
+      ? 'Diccionario de servicios equivalentes entre Azure, AWS y GCP, con los huecos explícitos: qué no tiene equivalente directo y por qué.'
+      : 'Dictionary of equivalent services across Azure, AWS and GCP, with explicit gaps: what has no direct equivalent and why.'
+  } altPath="capabilities/">
   <h1 class="lc-h1">{s.dictionary}</h1>
   <DictionaryTabs lang={lang} current="services" />
   <p class="lc-lead">{s.tagline}</p>

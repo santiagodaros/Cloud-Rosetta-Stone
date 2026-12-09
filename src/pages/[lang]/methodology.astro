@@ -24,15 +24,19 @@ const checks = [
 ];
 ---
 
-<Base lang={lang} title={`${s.methodology} — ${BRAND.name}`} description={s.tagline} altPath="methodology/">
+<Base lang={lang} title={`${s.methodology} — ${BRAND.name}`} description={
+    es
+      ? 'Cómo se verifica cada advertencia de Nube a Nube: solo fuentes oficiales, fecha de verificación, frescura y Terraform probado con terraform test, tflint y checkov.'
+      : 'How every Nube a Nube gotcha is verified: official sources only, verification date, freshness and Terraform tested with terraform test, tflint and checkov.'
+  } altPath="methodology/">
   <article class="max-w-3xl" data-pagefind-body>
     <h1 class="lc-h1">{s.methodology}</h1>
 
     <section class="mb-8">
-      <h2 class="mb-2 text-lg font-semibold">{es ? 'Qué es un gotcha' : 'What a gotcha is'}</h2>
+      <h2 class="mb-2 text-lg font-semibold">{es ? 'Qué es una advertencia' : 'What a gotcha is'}</h2>
       <p class="text-muted">
         {es
-          ? 'Un hecho verificable sobre una nube, su consecuencia práctica y qué hacer al respecto. No es una opinión ni un ranking: si algo es más simple o barato en una nube, el texto dice qué se paga en otro lado.'
+          ? 'Lo que en inglés se llama gotcha: un hecho verificable sobre una nube, su consecuencia práctica y qué hacer al respecto. No es una opinión ni un ranking: si algo es más simple o barato en una nube, el texto dice qué se paga en otro lado.'
           : 'A verifiable fact about a cloud, its practical consequence and what to do about it. It is not an opinion or a ranking: if something is simpler or cheaper on one cloud, the text says what you pay for elsewhere.'}
       </p>
     </section>
@@ -41,7 +45,7 @@ const checks = [
       <h2 class="mb-2 text-lg font-semibold">{es ? 'Fuentes aceptadas' : 'Accepted sources'}</h2>
       <p class="mb-3 text-muted">
         {es
-          ? 'Cada gotcha necesita al menos una fuente de documentación oficial. El build falla si una fuente no pertenece a estos dominios:'
+          ? 'Cada advertencia necesita al menos una fuente de documentación oficial. El build falla si una fuente no pertenece a estos dominios:'
           : 'Every gotcha needs at least one official documentation source. The build fails if a source is outside these domains:'}
       </p>
       <ul class="flex flex-wrap gap-2">
@@ -56,7 +60,7 @@ const checks = [
       <h2 class="mb-2 text-lg font-semibold">{es ? 'Frescura' : 'Freshness'}</h2>
       <p class="text-muted">
         {es
-          ? `Cada gotcha tiene la fecha en que alguien leyó sus fuentes y confirmó el texto (verified_at). A los ${STALE_AFTER_DAYS} días se marca "re-verificar" y un workflow semanal mantiene un issue con la lista. Re-verificar un gotcha es la contribución más valiosa del proyecto.`
+          ? `Cada advertencia tiene la fecha en que alguien leyó sus fuentes y confirmó el texto (verified_at). A los ${STALE_AFTER_DAYS} días se marca "re-verificar" y un workflow semanal mantiene un issue con la lista. Re-verificar una advertencia es la contribución más valiosa del proyecto.`
           : `Every gotcha carries the date someone read its sources and confirmed the text (verified_at). After ${STALE_AFTER_DAYS} days it's marked "re-verify" and a weekly workflow keeps an issue with the list. Re-verifying a gotcha is the most valuable contribution to the project.`}
       </p>
     </section>
@@ -65,11 +69,11 @@ const checks = [
       <h2 class="mb-2 text-lg font-semibold">{es ? 'Qué garantiza el sitio y qué no' : 'What the site guarantees and what it does not'}</h2>
       <p class="text-muted">
         {es
-          ? 'Los chequeos automáticos garantizan que cada gotcha tiene una fuente oficial, una fecha y que el Terraform compila. No garantizan que lo que dice el gotcha sea cierto: eso lo confirma una persona leyendo la fuente. Hoy los gotchas los verifica el mantenedor; los que no tienen revisor externo lo dicen en su tarjeta ("sin revisor externo"). Cuando alguien con experiencia en esa nube los revisa, la tarjeta muestra su usuario de GitHub.'
-          : 'Automated checks guarantee that every gotcha has an official source, a date, and that the Terraform compiles. They do not guarantee that what the gotcha says is true: a person confirms that by reading the source. Today the maintainer verifies the gotchas; those without an external reviewer say so on their card ("no external reviewer"). When someone with experience in that cloud reviews them, the card shows their GitHub handle.'}
+          ? 'Los chequeos automáticos garantizan que cada advertencia tiene una fuente oficial, una fecha y que el Terraform compila. No garantizan que lo que dice la advertencia sea cierto: eso lo confirma una persona leyendo la fuente. Hoy las verifica el mantenedor; las que no tienen revisor externo lo dicen en su tarjeta ("sin revisor externo") y cada patrón muestra su estado de revisión externa por nube. Cuando alguien con experiencia en esa nube los revisa, la tarjeta muestra su usuario de GitHub.'
+          : 'Automated checks guarantee that every gotcha has an official source, a date, and that the Terraform compiles. They do not guarantee that what the gotcha says is true: a person confirms that by reading the source. Today the maintainer verifies the gotchas; those without an external reviewer say so on their card ("no external reviewer"), and every pattern shows its external review status per cloud. When someone with experience in that cloud reviews them, the card shows their GitHub handle.'}
       </p>
       <p class="mt-3 text-sm text-muted">
-        {es ? 'Si encontrás un error, usá "Reportar desactualizado" en la tarjeta. Si querés revisar una nube, mirá CONTRIBUTING.' : 'If you find a mistake, use "Report outdated" on the card. If you want to review a cloud, see CONTRIBUTING.'}
+        {es ? 'Si encontrás un error, usá "Reportar desactualizado" en la tarjeta. Si querés revisar una nube, abrí el issue "Quiero revisar una nube".' : 'If you find a mistake, use "Report outdated" on the card. If you want to review a cloud, open the "Quiero revisar una nube" issue (in Spanish).'}
       </p>
     </section>
 
@@ -96,7 +100,7 @@ const checks = [
       <h2 class="mb-2 text-lg font-semibold">{es ? 'Encontraste un error' : 'Found a mistake'}</h2>
       <p class="text-muted">
         {es ? 'Abrí un issue con el template ' : 'Open an issue with the '}
-        <a href={`${repo}/issues/new?template=stale-gotcha.yml`}>{es ? '"Gotcha desactualizado"' : '"Stale gotcha" template'}</a>
+        <a href={`${repo}/issues/new?template=stale-gotcha.yml`}>{es ? '"Advertencia desactualizada"' : '"Stale gotcha" template'}</a>
         {es ? ' con la fuente oficial que lo respalda. Si es un problema de seguridad en un módulo, usá el reporte privado de vulnerabilidades.' : ' with the official source that backs it. If it’s a security issue in a module, use private vulnerability reporting.'}
       </p>
     </section>

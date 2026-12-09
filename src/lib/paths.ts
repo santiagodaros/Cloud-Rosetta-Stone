@@ -15,6 +15,8 @@ export const patternHref = (lang: Locale, slug: string, view?: string) =>
   href(`${lang}/patterns/${slug}/${view ? `${view}/` : ''}`);
 
 export const examsHref = (lang: Locale, code?: string) => href(`${lang}/exams/${code ? `${code.toLowerCase()}/` : ''}`);
+/** La página Acerca tiene slug propio por idioma. */
+export const aboutHref = (lang: Locale) => href(lang === 'es' ? 'es/acerca/' : 'en/about/');
 export const playHref = (lang: Locale) => href(`${lang}/play/`);
 export const practiceHref = (lang: Locale, exam?: string) => href(`${lang}/practice/${exam ? `?exam=${exam}` : ''}`);
 
