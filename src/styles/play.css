@@ -234,3 +234,11 @@
 .play .stage3:has(.coach) .why3{display:none}
 .play.hc .why3{background:#000;border:2px solid #ffe14d;border-left-width:4px}
 .play .ovc .why{text-align:left;margin:6px 0 10px}
+
+/* Práctica, estadísticas por juego y aciertos por nube */
+.play .gst{margin:6px 0 0;font-size:13px;color:var(--dim)}
+.play .pcl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;margin:4px 0 10px;font-size:13.5px}
+.play .pcl .k2{flex-basis:100%;margin:0}
+.play .pcl>span:not(.k2){display:inline-flex;align-items:center;gap:6px}
+.play .pcl i{width:9px;height:9px;border-radius:50%;background:var(--pc)}
+.play .pcl b{font-family:var(--mono);font-weight:600}

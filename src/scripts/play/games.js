@@ -53,6 +53,7 @@ const fxOn = () => !RM() && set().fx;
 const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/>',
   calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   flash: '<path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/>',
@@ -142,7 +143,7 @@ function unlockAch(id) {
 // Récords de tiempo por nivel (tiempo de juego real: sin pausas ni carteles). No cuentan los niveles con tutorial.
 const fmtT = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function levelDone() {
-  if (!GM.L) return; const lvl = GM.L.level, t = GM.lt || 0; GM.sessLv = GM.sessLv || [];
+  if (!GM.L || GM.prac) return; const lvl = GM.L.level, t = GM.lt || 0; GM.sessLv = GM.sessLv || [];
   if (GM.lvlTut || t <= 0) { GM.sessLv.push({ lvl, t, tut: true }); return; }
   const key = diffK() === 'normal' ? GM.id : GM.id + ':' + diffK(); const all = store.get('lvlbest', {}); const row = all[key] || {}; const prev = row[lvl]; const rec = !prev || t < prev;
   if (rec) { row[lvl] = +t.toFixed(2); all[key] = row; store.set('lvlbest', all); }
@@ -151,7 +152,7 @@ function levelDone() {
 }
 const setStars = (id, n) => { const b = store.get('stars', {}); if (n > (b[id] || 0)) { b[id] = n; store.set('stars', b); } };
 const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-const cardMeta = (id) => (best(id) ? S.best + NF(best(id)) + ' · ' + starStr(bestStars(id)) : S.unplayed);
+const cardMeta = (id) => { if (best(id)) return S.best + NF(best(id)) + ' · ' + starStr(bestStars(id)); const r = store.get('gstat', {})[id]; const tot = r ? r.ok + r.no : 0; return r && r.n && tot ? S.gstat(NF(r.n), Math.round((r.ok / tot) * 100)) : S.unplayed; };
 const setBest = (id, v) => { const b = store.get('best', {}); if (v > (b[id] || 0)) { b[id] = v; store.set('best', b); return true; } return false; };
 const easeO = (t) => 1 - Math.pow(1 - t, 3);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -241,15 +242,21 @@ function shake(E, amt = 0.25) { if (!fxOn()) return; E.trauma = Math.min(1, E.tr
 
 function startScreen() {
   const g = GAMES.find((x) => x[0] === GM.id);
-  return `<div class="ovc"><span class="k2" style="margin:0">${g[1]}${best(g[0]) ? ' · ' + S.bestShort + ' ' + NF(best(g[0])) : ''}</span><h2>${esc(g[2])}</h2><p>${S.how[GM.id]} ${S.mv}</p><div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('flash')}${S.start}</button><button type="button" class="btn" data-gdaily title="${esc(S.dailyHint)}">${ic('calendar')}${S.dailyBtn}</button><button type="button" class="btn" data-gset>${ic('gear')}${S.settings}</button></div>${dailyBest(g[0]) ? `<p class="dch">${S.dailyBest(NF(dailyBest(g[0])))}</p>` : ''}</div>`;
+  return `<div class="ovc"><span class="k2" style="margin:0">${g[1]}${best(g[0]) ? ' · ' + S.bestShort + ' ' + NF(best(g[0])) : ''}</span><h2>${esc(g[2])}</h2><p>${S.how[GM.id]} ${S.mv}</p><div class="chips" style="justify-content:center"><button type="button" class="btn pri" data-gstart>${ic('flash')}${S.start}</button><button type="button" class="btn" data-gdaily title="${esc(S.dailyHint)}">${ic('calendar')}${S.dailyBtn}</button><button type="button" class="btn" data-gset>${ic('gear')}${S.settings}</button></div>${gstatLine(g[0])}${dailyBest(g[0]) ? `<p class="dch">${S.dailyBest(NF(dailyBest(g[0])))}</p>` : ''}</div>`;
 }
+/** Estadísticas acumuladas por juego: partidas y aciertos (incluye práctica). */
+const gstat = (id) => store.get('gstat', {})[id] || { n: 0, ok: 0, no: 0 };
+const bumpStat = (id, f) => { const all = store.get('gstat', {}); const r = all[id] || { n: 0, ok: 0, no: 0 }; r[f]++; all[id] = r; store.set('gstat', all); };
+function gstatLine(id) { const r = gstat(id); const tot = r.ok + r.no; return r.n && tot ? `<p class="gst">${S.gstat(NF(r.n), Math.round((r.ok / tot) * 100))}</p>` : ''; }
+/** Aciertos por nube de la partida en curso. */
+function perCloudHTML() { const c = GM.sessC || {}; const ks = K.filter((k) => c[k] && c[k][1]); return ks.length ? `<div class="pcl"><span class="k2">${S.perCloud}</span>${ks.map((k) => `<span style="--pc:${CLOUD_HEX(k)}"><i></i>${C[k]} <b>${c[k][0]}/${c[k][1]}</b></span>`).join('')}</div>` : ''; }
 /** Récord del desafío de hoy por juego (se reinicia al cambiar el día). */
 const dailyBest = (id) => { const d = store.get('dch', {}); return d.day === dayKey(new Date()) ? d.best?.[id] || 0 : 0; };
 const setDailyBest = (id, v) => { const today = dayKey(new Date()); let d = store.get('dch', {}); if (d.day !== today) d = { day: today, best: {} }; d.best = d.best || {}; const rec = v > (d.best[id] || 0); if (rec) d.best[id] = v; store.set('dch', d); return rec; };
 async function mountGame() {
   if (GM.eng) { GM.eng.dispose(); GM.eng = null; }
   if (GM.cleanup) { GM.cleanup(); GM.cleanup = null; }
-  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false; endTutorial(false); GM.daily = null; FADE.clear(); hideWhy();
+  GM.running = false; setPause(false); showPauseBtn(false); AU.music.stop(); GM.setOpen = false; endTutorial(false); GM.daily = null; GM.prac = null; GM.pracCaps = null; GM.lastMiss = null; FADE.clear(); hideWhy();
   const cv = document.getElementById('c3'); if (!cv) return;
   const ov = document.getElementById('ov'); ov.hidden = false;
   document.getElementById('hud2').innerHTML = '';
@@ -265,16 +272,23 @@ async function mountGame() {
 function endScreen(score, lines, share, review, stars) {
   hideWhy();
   GM.running = false; showPauseBtn(false); vibrate([30, 40, 30]); AU.music.stop(); AU.sfx.win(); endTutorial(false);
-  const dRec = GM.daily ? setDailyBest(GM.id, score) : false; if (GM.daily) { unlockAch('daily'); share = S.dailyShare(GM.daily) + share; }
-  const rec = setBest(GM.id, score); stars = Math.max(0, Math.min(3, stars | 0)); const ts0 = totalStars(); setStars(GM.id, stars); const ts1 = totalStars();
-  const unl = LOOKS.filter(([, n]) => n > 0 && ts0 < n && ts1 >= n).map(([l]) => S.look[l]);
-  const played = store.get('played', {}); played[GM.id] = 1; store.set('played', played);
-  unlockAch('first'); if (GAMES.every((g) => played[g[0]])) unlockAch('all4'); if (stars === 3) unlockAch('three'); if (stars === 3 && diffK() === 'hard') unlockAch('hard'); if (ts1 >= 12) unlockAch('allstars'); if (progStats().dom >= 10) unlockAch('sage');
+  const prac = !!GM.prac; bumpStat(GM.id, 'n');
+  // Lo fallado en esta partida (sin repetidos), para "Practicar lo fallado".
+  const seen = new Set(); GM.lastMiss = (review || []).filter((g) => g && g.key && !seen.has(g.key) && seen.add(g.key)); review = GM.lastMiss;
+  const dRec = GM.daily && !prac ? setDailyBest(GM.id, score) : false; if (GM.daily) { unlockAch('daily'); share = S.dailyShare(GM.daily) + share; }
+  stars = Math.max(0, Math.min(3, stars | 0)); let rec = false, unl = [];
+  if (!prac) {
+    rec = setBest(GM.id, score); const ts0 = totalStars(); setStars(GM.id, stars); const ts1 = totalStars();
+    unl = LOOKS.filter(([, n]) => n > 0 && ts0 < n && ts1 >= n).map(([l]) => S.look[l]);
+    const played = store.get('played', {}); played[GM.id] = 1; store.set('played', played);
+    unlockAch('first'); if (GAMES.every((g) => played[g[0]])) unlockAch('all4'); if (stars === 3) unlockAch('three'); if (stars === 3 && diffK() === 'hard') unlockAch('hard'); if (ts1 >= 12) unlockAch('allstars');
+  }
+  if (progStats().dom >= 10) unlockAch('sage');
   const ov = document.getElementById('ov'); if (!ov) return;
   const lv = (GM.sessLv || []).length ? `<div class="lvt"><span class="k2">${S.lvTitle}${diffK() !== 'normal' ? ' · ' + S.diff[diffK()] : ''}</span>${GM.sessLv.map((r) => `<span class="${r.rec ? 'rec' : ''}">${S.lvRow(r.lvl + 1)} · <b>${fmtT(r.t)}</b> · ${r.tut ? S.lvTut : r.rec ? '★ ' + S.lvNew : S.lvBest(fmtT(r.prev))}</span>`).join('')}</div>` : '';
   const learned = GM.sessNew ? `<p class="lrn">${S.learned(GM.sessNew, progStats().dom)}</p>` : '';
-  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div>${GM.daily ? `<p class="dch">${S.dailyBtn} · ${S.dailyEnd(NF(dailyBest(GM.id)), dRec)}</p>` : ''}<p>${lines}</p>${lv}${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
-    <div class="chips" style="justify-content:center"><button type="button" class="btn pri" ${GM.daily ? 'data-gdaily' : 'data-gstart'}>${ic('refresh')}${S.again}</button><button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
+  ov.innerHTML = `<div class="ovc end"><span class="k2" style="margin:0">${prac ? S.practiceTag : rec ? S.newBest : S.best + NF(best(GM.id))}</span><div class="stars" role="img" aria-label="${S.starsLabel(stars)}">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div><div class="big">${NF(score)}</div>${GM.daily ? `<p class="dch">${S.dailyBtn} · ${S.dailyEnd(NF(dailyBest(GM.id)), dRec)}</p>` : ''}${prac ? `<p class="dch">${S.practiceEnd}</p>` : ''}<p>${lines}</p>${perCloudHTML()}${lv}${learned}${unl.length ? `<p class="unl">${S.unlocked(unl.join(', '))}</p>` : ''}
+    <div class="chips" style="justify-content:center"><button type="button" class="btn pri" ${GM.daily ? 'data-gdaily' : 'data-gstart'}>${ic('refresh')}${S.again}</button>${review.length ? `<button type="button" class="btn" data-gpractice title="${esc(S.practiceHint)}">${ic('target')}${S.practiceBtn(review.length)}</button>` : ''}<button type="button" class="btn" data-gshare="${esc(share)}">${ic('share')}${S.copyResult}</button></div></div>`;
   ov.hidden = false;
   const h = document.getElementById('hud2');
   if (h) h.innerHTML = review && review.length ? `<div class="review"><p class="k2">${S.toReview}</p>${review.map((g) => `<details class="g"><summary><span class="t">${pm(g.p)} ${esc(g.t)}</span><span class="pill">${C[g.p]}</span></summary><div class="bd"><p>${esc(g.b)}</p>${g.href ? `<p><a href="${esc(g.href)}">${S.seeArch}</a></p>` : ''}<span class="src">${g.src.slice(0, 1).map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, ''))}</a>`).join('')}</span></div></details>`).join('')}</div>` : '';
@@ -547,6 +561,7 @@ function remember(g, ok) { const m = memGet(); if (!m[g.key]) GM.sessNew = (GM.s
 function learn(g, ok, mark) {
   if (!g) return;
   if (mark !== false) { remember(g, ok); renderLearning(); }
+  if (GM.running) { const c = (GM.sessC = GM.sessC || {}); const r = (c[g.p] = c[g.p] || [0, 0]); r[1]++; if (ok) r[0]++; bumpStat(GM.id, ok ? 'ok' : 'no'); }
   GM.why = { g, ok }; SFX[ok ? 'ok' : 'no'](); react(ok);
   if (!ok && GM.running) whyToast(g);
 }
@@ -662,6 +677,7 @@ function lifeStr(n) { return '♥'.repeat(Math.max(0, n)) + '♡'.repeat(Math.ma
 function shortTitle(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 /** Próxima advertencia: repaso espaciado (primero lo que fallaste) y foco en tu nube de origen. */
 function pickG(used) {
+  while (GM.prac && GM.prac.length) { const k = GM.prac.shift(); const g = G.find((x) => x.key === k); if (g && !used.has(k)) { used.add(k); return g; } }
   if (GM.daily && GM.drng) { const pool = G.filter((g) => !used.has(g.key)); const src = pool.length ? pool : G; const g = src[Math.floor(GM.drng() * src.length)]; used.add(g.key); return g; }
   const m = memGet(); const pool = G.filter((g) => !used.has(g.key)); const src = pool.length ? pool : G; const o = origin() || undefined;
   const i = pickIndex(src.map((g) => weight(g, m[g.key], o, o ? NAMES[o] : [])), Math.random);
@@ -762,7 +778,8 @@ function gIsland(cv) {
   const setup = () => {
     L.objs.forEach((o) => (o.parent || sc).remove(o)); L.objs = []; A.picks = []; A.zones = []; L.placed = 0; bridgeCol.off = true;
     const o = origin(); const pair = o ? [o, shuffle(K.filter((k) => k !== o))[0]] : shuffle(K.flatMap((a) => K.filter((b) => b !== a).map((b) => [a, b])))[0]; L.from = pair[0]; L.to = pair[1];
-    const caps = shuffle(D.caps.filter((c) => c.p[L.from] && c.p[L.to] && !c.p[L.from][0].none && !c.p[L.to][0].none && short(c.p[L.from][0].s) !== short(c.p[L.to][0].s))).slice(0, 4);
+    const pc = GM.pracCaps; const caps = shuffle(D.caps.filter((c) => c.p[L.from] && c.p[L.to] && !c.p[L.from][0].none && !c.p[L.to][0].none && short(c.p[L.from][0].s) !== short(c.p[L.to][0].s))).sort((a, b) => (pc && pc.has(b.id) ? 1 : 0) - (pc && pc.has(a.id) ? 1 : 0)).slice(0, 4);
+    if (pc) caps.forEach((c) => pc.delete(c.id)); // cada capacidad practicada sale una vez
     const homes = [[-1.6, -1.4], [1.6, -1.4], [-1.6, 1.0], [0.6, 1.4]]; const ps = shuffle([[-1.5, -1.4], [1.5, -1.4], [-1.5, 1.4], [1.5, 1.4]]);
     caps.forEach((c, i) => {
       const cr = crate(short(c.p[L.from][0].s), CLOUD_HEX(L.from)); cr.userData = { cap: c.id, name: short(c.p[L.from][0].s), home: new THREE.Vector3(LX + homes[i][0], TOP + 0.4, homes[i][1]), hint: S.mHint(C[L.to]) }; cr.position.copy(cr.userData.home); sc.add(cr); L.objs.push(cr); A.picks.push(cr);
@@ -919,7 +936,7 @@ document.addEventListener('click', (e) => {
   if (d.whymore != null) { e.stopImmediatePropagation(); const w = GM.why; e.target.closest('.why3')?.remove(); if (!w || !GM.running) return; setPause(true); const c = document.querySelector('#ov .ovc'); if (c) c.querySelector('h2').insertAdjacentHTML('afterend', whyCard(w.g, w.ok)); return; }
   if (d.gsetclose != null) { e.stopImmediatePropagation(); closeSettings(); return; }
   if (d.gpause != null || d.gresume != null) { e.stopImmediatePropagation(); setPause(d.gpause != null); return; }
-  if (d.gstart != null || d.gdaily != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.daily = d.gdaily != null ? dayKey(new Date()) : null; GM.drng = GM.daily ? seeded(GM.daily + ':' + GM.id) : null; GM.why = null; GM.sessNew = 0; GM.sessLv = []; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
+  if (d.gstart != null || d.gdaily != null || d.gpractice != null) { e.stopImmediatePropagation(); if (!GM.eng) return; GM.daily = d.gdaily != null ? dayKey(new Date()) : null; GM.drng = GM.daily ? seeded(GM.daily + ':' + GM.id) : null; GM.prac = d.gpractice != null && GM.lastMiss && GM.lastMiss.length ? GM.lastMiss.map((g) => g.key) : null; GM.pracCaps = GM.prac ? new Set(GM.lastMiss.map((g) => g.cap)) : null; GM.why = null; GM.sessNew = 0; GM.sessLv = []; GM.sessC = {}; setPause(false); showPauseBtn(true); document.getElementById('ov').hidden = true; AU.music.play(GM.id); GM.eng.start(); startTutorial(); const s = document.getElementById('stage3'); const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom; if (s && s.getBoundingClientRect().top < Math.max(0, hb)) s.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); return; }
   if (d.gshare != null) { e.stopImmediatePropagation(); return copy(d.gshare, S.copied); }
 }, true);
 
