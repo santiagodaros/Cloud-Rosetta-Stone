@@ -320,6 +320,17 @@ main p a,
 main li a {
   text-decoration: underline;
   text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+main p a:hover,
+main li a:hover {
+  text-decoration-color: currentColor;
+}
+/* Tarjetas que son links enteros: sin subrayado (el contenedor ya se distingue). */
+a.lc-card,
+a.lc-card:hover {
+  text-decoration: none;
 }
 
 /* Shiki dual theme: el componente <Code> emite --shiki-light/--shiki-dark. */
@@ -450,6 +461,18 @@ main li a {
   overflow-x: auto;
   scrollbar-width: none;
   max-width: 100%;
+}
+.lc-tabs.fade-r {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+}
+.lc-tabs.fade-l {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px);
+  mask-image: linear-gradient(90deg, transparent, #000 40px);
+}
+.lc-tabs.fade-l.fade-r {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
 }
 .lc-tab {
   min-height: 40px;
@@ -707,4 +730,20 @@ main h3.uppercase {
   letter-spacing: -0.01em;
   font-size: 13px;
   color: var(--c-accent);
+}
+
+/* Chevron de los links "Ver más" (antes solo en la portada). */
+.lc-chev {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lc-link .lc-chev {
+  width: 0.95em;
+  height: 0.95em;
+  stroke-width: 2.2;
 }

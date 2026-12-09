@@ -1,0 +1,328 @@
+---
+import { BRAND } from '../../../lib/brand.ts';
+import Base from '../../../layouts/Base.astro';
+import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../../lib/i18n.ts';
+import { patternHref } from '../../../lib/paths.ts';
+import { formatUsd, patternFloor } from '../../../lib/pricing.ts';
+import { PROVIDERS } from '../../../lib/schema.ts';
+import { DEFAULT_VIEW, publishedPatterns, site } from '../../../lib/site.ts';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const s = ui(lang);
+const sevW = (sev: string) => (sev === 'security' || sev === 'iam' ? 2 : 1);
+
+const rows = publishedPatterns.map(({ pattern, implementations }) => {
+  const per = Object.fromEntries(PROVIDERS.map((p) => [p, implementations[p]?.gotchas.length ?? 0])) as Record<string, number>;
+  const floors = PROVIDERS.map((p) => ({ p, f: patternFloor(pattern.id, p, site.pricing, site.prices) }));
+  const minFloor = Math.min(...floors.map((x) => (x.f ? x.f.total : Infinity)));
+  return {
+    id: pattern.id,
+    title: t(pattern.title, lang),
+    summary: t(pattern.summary, lang),
+    tags: pattern.tags,
+    per,
+    total: Object.values(per).reduce((a, b) => a + b, 0),
+    trip: Object.fromEntries(PROVIDERS.map((p) => [p, (implementations[p]?.gotchas ?? []).reduce((m, g) => m + sevW(g.severity), 0)])),
+    floors,
+    minFloor: Number.isFinite(minFloor) ? minFloor : 1e9,
+  };
+});
+const maxPer = Math.max(1, ...rows.flatMap((r) => Object.values(r.per)));
+const tags = [...new Set(rows.flatMap((r) => r.tags))].sort();
+---
+
+<Base lang={lang} title={`${s.plTitle} — ${BRAND.name}`} description={s.plIntro} altPath="patterns/">
+  <h1 class="lc-h1">{s.plTitle}</h1>
+  <p class="lc-lead">{s.plIntro}</p>
+
+  <div class="pl-bar" role="search">
+    <label class="pl-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+      <span class="sr-only">{s.plSearch}</span>
+      <input id="pl-q" type="search" placeholder={s.plSearch} autocomplete="off" />
+    </label>
+    <label class="pl-sort">
+      <span>{s.plSort}</span>
+      <select id="pl-sort">
+        <option value="trip" data-needs-origin>{s.plSortTrip}</option>
+        <option value="gotchas">{s.plSortGotchas}</option>
+        <option value="cost">{s.plSortCost}</option>
+        <option value="az">{s.plSortAz}</option>
+      </select>
+    </label>
+    <div class="pl-tags" role="group" aria-label="tags">
+      <button type="button" class="pl-tag" data-tag="" aria-pressed="true">{s.plAll}</button>
+      {tags.map((tg) => <button type="button" class="pl-tag" data-tag={tg} aria-pressed="false">{tg}</button>)}
+    </div>
+    <p id="pl-count" class="pl-count" aria-live="polite">{s.plCount(rows.length, rows.length)}</p>
+  </div>
+
+  <ul id="pl-list" class="pl-grid">
+    {
+      rows.map((r) => (
+        <li
+          class="pl-item"
+          data-title={r.title.toLowerCase()}
+          data-text={`${r.title} ${r.summary} ${r.tags.join(' ')}`.toLowerCase()}
+          data-tags={r.tags.join(' ')}
+          data-total={r.total}
+          data-cost={r.minFloor}
+          data-trip={JSON.stringify(r.trip)}
+        >
+          <a class="lc-card lift pl-card" href={patternHref(lang, r.id, DEFAULT_VIEW)}>
+            <span class="flex flex-wrap gap-1.5">{r.tags.slice(0, 3).map((tg) => <span class="lc-chip">{tg}</span>)}</span>
+            <span class="pl-title">{r.title}</span>
+            <span class="pl-sum">{r.summary}</span>
+            <span class="pl-k">{s.plGotchas}</span>
+            <span class="pl-bars">
+              {PROVIDERS.map((p) => (
+                <span class={`pl-bar-row p-${p}`}>
+                  <span class="pl-bl">{PROVIDER_META[p].short}</span>
+                  <span class="pl-track"><i style={`width:${Math.round((r.per[p] / maxPer) * 100)}%`} /></span>
+                  <b>{r.per[p]}</b>
+                </span>
+              ))}
+            </span>
+            <span class="pl-floor">
+              {r.floors.map(({ p, f }) => f && (
+                <span class={`lc-pchip p-${p}`}>{PROVIDER_META[p].short} {f.complete ? '' : '≥ '}{formatUsd(f.total, lang)}</span>
+              ))}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p id="pl-empty" class="text-muted" hidden>{s.plEmpty}</p>
+  <script is:inline type="application/json" id="pl-strings" set:html={JSON.stringify({ count: s.plCount(1111, 2222) })} />
+</Base>
+
+<script>
+  const list = document.getElementById('pl-list')!;
+  const items = [...list.querySelectorAll<HTMLLIElement>('.pl-item')];
+  const q = document.getElementById('pl-q') as HTMLInputElement;
+  const sort = document.getElementById('pl-sort') as HTMLSelectElement;
+  const count = document.getElementById('pl-count')!;
+  const empty = document.getElementById('pl-empty')!;
+  const tpl = JSON.parse(document.getElementById('pl-strings')!.textContent!).count as string;
+  const tagBtns = [...document.querySelectorAll<HTMLButtonElement>('.pl-tag')];
+  let tag = '';
+  const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const origin = () => document.documentElement.dataset.origin || '';
+  const tripOf = (li: HTMLElement) => {
+    const o = origin(); const w = JSON.parse(li.dataset.trip || '{}') as Record<string, number>;
+    return Object.entries(w).filter(([k]) => k !== o).reduce((m, [, v]) => m + v, 0);
+  };
+  const tripOpt = sort.querySelector<HTMLOptionElement>('[data-needs-origin]')!;
+  const apply = () => {
+    tripOpt.hidden = !origin();
+    if (!origin() && sort.value === 'trip') sort.value = 'gotchas';
+    const term = norm(q.value.trim());
+    const by = sort.value;
+    const sorted = [...items].sort((a, b) =>
+      by === 'az' ? a.dataset.title!.localeCompare(b.dataset.title!)
+      : by === 'cost' ? +a.dataset.cost! - +b.dataset.cost!
+      : by === 'trip' ? tripOf(b) - tripOf(a)
+      : +b.dataset.total! - +a.dataset.total!);
+    let n = 0;
+    for (const li of sorted) {
+      const ok = (!term || norm(li.dataset.text!).includes(term)) && (!tag || li.dataset.tags!.split(' ').includes(tag));
+      li.hidden = !ok; if (ok) n++;
+      list.appendChild(li);
+    }
+    count.textContent = tpl.replace('1111', String(n)).replace('2222', String(items.length));
+    empty.hidden = n > 0;
+  };
+  if (origin()) sort.value = 'trip';
+  q.addEventListener('input', apply);
+  sort.addEventListener('change', apply);
+  for (const b of tagBtns) b.addEventListener('click', () => {
+    tag = b.dataset.tag || '';
+    for (const x of tagBtns) x.setAttribute('aria-pressed', String(x === b));
+    apply();
+  });
+  new MutationObserver(() => { if (origin() && sort.value === 'gotchas') sort.value = 'trip'; apply(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-origin'] });
+  apply();
+</script>
+
+<style>
+  .pl-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 8px 0 22px;
+  }
+  .pl-search {
+    flex: 1 1 260px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 980px;
+    background: var(--c-surface);
+    box-shadow: var(--shadow);
+  }
+  .pl-search svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--c-muted);
+    stroke-width: 2;
+    flex: none;
+  }
+  .pl-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    outline: none;
+  }
+  .pl-search:focus-within {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+  }
+  .pl-sort {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--c-muted);
+  }
+  .pl-sort select {
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 12px;
+    border: 1px solid var(--c-border);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+  }
+  .pl-tags {
+    flex-basis: 100%;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+  .pl-tag {
+    flex: none;
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 980px;
+    border: 1px solid var(--c-border);
+    background: transparent;
+    color: var(--c-text);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .pl-tag[aria-pressed='true'] {
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-bg);
+  }
+  .pl-count {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 13px;
+    color: var(--c-muted);
+  }
+  .pl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 64px;
+  }
+  .pl-item[hidden] {
+    display: none;
+  }
+  .pl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: 24px;
+    color: var(--c-text);
+    text-decoration: none !important;
+  }
+  .pl-title {
+    font-size: 21px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .pl-sum {
+    font-size: 14.5px;
+    color: var(--c-muted);
+    line-height: 1.45;
+  }
+  .pl-k {
+    margin-top: auto;
+    padding-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+  .pl-bars {
+    display: grid;
+    gap: 5px;
+  }
+  .pl-bar-row {
+    display: grid;
+    grid-template-columns: 48px 1fr 22px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .pl-bl {
+    color: var(--pc);
+    font-weight: 600;
+  }
+  .pl-track {
+    height: 6px;
+    border-radius: 6px;
+    background: var(--c-surface-2);
+    overflow: hidden;
+  }
+  .pl-track i {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--pc);
+  }
+  .pl-bar-row b {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .pl-floor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .pl-floor .lc-pchip {
+    font-size: 12px;
+    padding: 4px 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 520px) {
+    .pl-grid {
+      grid-template-columns: 1fr;
+    }
+    .pl-card {
+      padding: 20px;
+    }
+  }
+</style>

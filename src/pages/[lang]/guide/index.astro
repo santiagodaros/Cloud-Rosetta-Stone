@@ -1,9 +1,11 @@
 ---
 import { BRAND } from '../../../lib/brand.ts';
 import Base from '../../../layouts/Base.astro';
+import { GUIDE_CAPABILITIES, primaryService } from '../../../lib/guide.ts';
 import { LOCALES, PROVIDER_META, ui, type Locale } from '../../../lib/i18n.ts';
 import { guideHref } from '../../../lib/paths.ts';
 import { PROVIDERS } from '../../../lib/schema.ts';
+import { allGotchas, site } from '../../../lib/site.ts';
 
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
@@ -11,19 +13,149 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const s = ui(lang);
+// Adelanto de cada guía: las primeras equivalencias del día a día y cuántas trampas trae.
+const caps = GUIDE_CAPABILITIES.map((id) => site.capabilities.find((c) => c.id === id)).filter((c) => c !== undefined);
+const cards = PROVIDERS.map((p) => {
+  const others = PROVIDERS.filter((x) => x !== p);
+  const rows = caps
+    .map((c) => ({ from: primaryService(c, p, lang), to: others.map((o) => primaryService(c, o, lang)) }))
+    .filter((r) => r.from && r.to.every(Boolean));
+  return { p, others, rows: rows.slice(0, 4), more: Math.max(0, rows.length - 4), traps: allGotchas.filter((g) => g.provider !== p).length };
+});
+const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>';
 ---
 
 <Base lang={lang} title={`${s.guideIndexTitle} — ${BRAND.name}`} description={s.guideIndexIntro} altPath="guide/">
   <h1 class="lc-h1">{s.guideIndexTitle}</h1>
   <p class="lc-lead">{s.guideIndexIntro}</p>
-  <div class="grid gap-3 sm:grid-cols-3">
+  <ul class="gi-grid">
     {
-      PROVIDERS.map((p) => (
-        <a class="flex min-h-24 flex-col justify-between rounded-xl border border-line bg-surface p-4 text-fg no-underline hover:bg-surface-2" style={`border-top: 4px solid ${PROVIDER_META[p].color}`} href={guideHref(lang, p)}>
-          <span class="text-xl font-semibold">{s.guideFrom.replace('{cloud}', PROVIDER_META[p].short)}</span>
-          <span class="text-sm text-muted">→ {PROVIDERS.filter((x) => x !== p).map((x) => PROVIDER_META[x].short).join(' · ')}</span>
-        </a>
+      cards.map(({ p, others, rows, more, traps }) => (
+        <li data-for={p}>
+          <a class={`lc-card lift gi-card p-${p}`} href={guideHref(lang, p)}>
+            <span class="gi-top">
+              <span class="gi-title">{s.guideFrom.replace('{cloud}', PROVIDER_META[p].short)}</span>
+              <span class="lc-chip gi-yours">{s.guideYours}</span>
+            </span>
+            <span class="gi-to">→ {others.map((x) => PROVIDER_META[x].short).join(' · ')}</span>
+            <span class="gi-rows">
+              {rows.map((r) => (
+                <span class="gi-row">
+                  <b>{r.from}</b>
+                  <span>{r.to.join(' · ')}</span>
+                </span>
+              ))}
+            </span>
+            {more > 0 && <span class="gi-more">{s.guideMore(more)}</span>}
+            <span class="gi-foot">
+              <span>{s.guideTrapsN(traps)}</span>
+              <span class="gi-arr" set:html={chev} />
+            </span>
+          </a>
+        </li>
       ))
     }
-  </div>
+  </ul>
 </Base>
+
+<style>
+  .gi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 64px;
+  }
+  .gi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: 24px;
+    color: var(--c-text);
+    border-top: 5px solid var(--pc);
+  }
+  .gi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gi-title {
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--pc);
+  }
+  .gi-yours {
+    display: none;
+    background: var(--pb);
+    color: var(--pc);
+  }
+  :global(:root[data-origin='azure']) li[data-for='azure'] .gi-yours,
+  :global(:root[data-origin='aws']) li[data-for='aws'] .gi-yours,
+  :global(:root[data-origin='gcp']) li[data-for='gcp'] .gi-yours {
+    display: inline-flex;
+  }
+  :global(:root[data-origin='azure']) li[data-for='azure'] .gi-card,
+  :global(:root[data-origin='aws']) li[data-for='aws'] .gi-card,
+  :global(:root[data-origin='gcp']) li[data-for='gcp'] .gi-card {
+    box-shadow: 0 0 0 2px var(--pc), var(--lift);
+  }
+  .gi-to {
+    font-size: 14px;
+    color: var(--c-muted);
+  }
+  .gi-rows {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--c-border);
+  }
+  .gi-row {
+    display: grid;
+    gap: 1px;
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+  .gi-row b {
+    font-weight: 600;
+  }
+  .gi-row span {
+    color: var(--c-muted);
+  }
+  .gi-more {
+    font-size: 12.5px;
+    color: var(--c-muted);
+  }
+  .gi-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--c-warn, #b45309);
+  }
+  .gi-arr {
+    display: inline-flex;
+    color: var(--c-muted);
+    transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.4, 1);
+  }
+  .gi-arr :global(svg) {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2;
+  }
+  .gi-card:hover .gi-arr {
+    transform: translateX(5px);
+  }
+  @media (max-width: 900px) {
+    .gi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
