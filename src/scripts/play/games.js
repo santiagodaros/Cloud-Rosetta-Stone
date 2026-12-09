@@ -166,7 +166,7 @@ function makeEngine(cv, o) {
   /* Game feel: hitstop congela la simulación un instante, el kick abre el FOV y el trauma sacude la cámara. */
   E.feel = (ok) => { if (!fxOn()) return; E.hs = Math.max(E.hs, ok ? 0.05 : 0.11); E.trauma = Math.min(1, E.trauma + (ok ? 0.12 : 0.2)); if (ok) { if (!E.kick) E.fov0 = cam.fov; E.kick = Math.min(7, E.kick + 3.5); } };
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { E.vis = es[0].isIntersecting; }) : null; if (io) io.observe(cv);
-  E.size = () => { const b = cv.parentElement.getBoundingClientRect(); r.setSize(b.width, b.height, false); if (comp) comp.setSize(b.width, b.height); cam.aspect = b.width / b.height; if (o.onSize) o.onSize(b.width, b.height, cam); cam.updateProjectionMatrix(); };
+  E.size = () => { const b = cv.parentElement.getBoundingClientRect(); r.setSize(b.width, b.height, false); if (comp) comp.setSize(b.width, b.height); cam.aspect = b.width / b.height; E.aspect = cam.aspect; if (o.onSize) o.onSize(b.width, b.height, cam); cam.updateProjectionMatrix(); };
   E.size(); addEventListener('resize', E.size);
   E.tween = (obj, to, ms, done, ez) => { if (RM()) { Object.assign(obj, to); done && done(); return; } const from = {}; for (const k in to) from[k] = obj[k]; E.tws.push({ obj, from, to, ms, t: performance.now(), done, ez: ez || easeO }); };
   E.tw = (obj, to, ms, ez) => new Promise((res) => E.tween(obj, to, ms, res, ez));
@@ -481,7 +481,9 @@ function makeAvatar(E, cv, o) {
     disc.position.set(A.pos.x, (A.ground ? A.ground.top : A.pos.y) + 0.02, A.pos.z);
     if (A.carry) A.carry.position.set(A.pos.x, A.pos.y + 1.6 + Math.sin(t * 6) * 0.03, A.pos.z);
     rdt = rdt || dt; const k = 1 - Math.pow(0.0005, rdt); player.scale.x += (1 - player.scale.x) * k * 0.9; player.scale.y += (1 - player.scale.y) * k * 0.9; player.scale.z += (1 - player.scale.z) * k * 0.9;
-    camPos.set(A.pos.x - Math.cos(A.yaw) * o.camDist, A.pos.y + o.camH, A.pos.z - Math.sin(A.yaw) * o.camDist);
+    // camFit: en pantallas angostas (celular vertical) la cámara se aleja para que entre todo el ancho del escenario.
+    const kf = o.camFit && E.aspect ? Math.min(1.35, Math.max(1, o.camFit / E.aspect)) : 1;
+    camPos.set(A.pos.x - Math.cos(A.yaw) * o.camDist * kf, A.pos.y + o.camH * kf, A.pos.z - Math.sin(A.yaw) * o.camDist * kf);
     if (!A.camInit) { camBase.copy(camPos); A.camInit = true; }
     camBase.lerp(camPos, 1 - Math.pow(0.001, dt)); cam.position.copy(camBase); cam.lookAt(A.pos.x + Math.cos(A.yaw) * 1.5, A.pos.y + 1, A.pos.z + Math.sin(A.yaw) * 1.5);
     if (E.trauma > 0) { E.trauma = Math.max(0, E.trauma - 1.5 * rdt); const sh = E.trauma * E.trauma, f = t * 31; cam.position.x += 0.5 * sh * noise1(f, 1); cam.position.y += 0.5 * sh * noise1(f, 2); cam.rotation.z += 0.08 * sh * noise1(f, 3); }
@@ -522,7 +524,7 @@ function hud3p(stats, msg, keysHint, quick) {
 }
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-quick]'); if (!t || !GM.running || !GM.quick) return; e.stopImmediatePropagation(); const q = GM.quick[+t.dataset.quick]; if (q && q.run) q.run(); }, true);
 function floorBox(E, x, z, w, d, top, matOpts) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), new THREE.MeshStandardMaterial(Object.assign({ color: 0x777777, roughness: 0.8 }, matOpts || {}))); m.position.set(x, top - 0.2, z); m.receiveShadow = true; m.castShadow = true; E.sc.add(m); return { mesh: m, col: { t: 'box', x, z, hw: w / 2, hd: d / 2, top } }; }
-function holoLabel(text, color, w) { return textSprite(text, { w: w || 560, size: 38, lines: 3, bg: color, fg: '#fff', border: 'rgba(255,255,255,.45)', scale: 0.0042 }); }
+function holoLabel(text, color, w) { return textSprite(text, { w: w || 560, size: 44, lines: 3, bg: color, fg: '#fff', border: 'rgba(255,255,255,.45)', scale: 0.0048 }); }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, RM() ? 0 : ms));
 
@@ -657,7 +659,7 @@ function gRouter(cv) {
   aEnv(E, 'hdr_fireplace').then((env) => { if (env && !E.dead) sc.environment = env; });
   const floor = floorBox(E, 0, 0.5, 18, 14, 0, aPBR('metal_plate', [5, 4]));
   floor.mesh.material.metalness = 0.6; floor.mesh.material.color.set(0x8a93a8);
-  const A = makeAvatar(E, cv, { start: new THREE.Vector3(0, 0, -1.4), yaw: -Math.PI / 2, bounds: [-8.6, 8.6, -5.6, 4.2], camDist: 8.5, camH: 7.5, actLabel: S.rAct });
+  const A = makeAvatar(E, cv, { start: new THREE.Vector3(0, 0, -1.4), yaw: -Math.PI / 2, bounds: [-8.6, 8.6, -5.6, 4.2], camDist: 8.5, camH: 7.5, camFit: 1.1, actLabel: S.rAct });
   A.cols.push(floor.col);
   // cintas
   const beltTex = ctex(256, 64, (x, w, h) => { x.fillStyle = '#2a3348'; x.fillRect(0, 0, w, h); x.fillStyle = '#5b7bd6'; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 14, h); }); beltTex.wrapS = THREE.RepeatWrapping; beltTex.repeat.set(8, 1);
@@ -672,8 +674,9 @@ function gRouter(cv) {
     const lv = LV[L.level]; const lanes = belts.filter((b) => b.on); const b = lanes[Math.floor(Math.random() * lanes.length)];
     const g = pickG(L.used); const pk = new THREE.Group();
     const cube = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshStandardMaterial({ color: 0xbfe0ff, emissive: 0x3d8bff, emissiveIntensity: 0.6, roughness: 0.3 })); cube.castShadow = true; pk.add(cube);
-    const lab = textSprite(shortTitle(g.t, 70), { w: 640, size: 30, lines: 2, scale: 0.004 }); lab.position.y = 0.95; pk.add(lab);
-    pk.position.set(-7.6, 0.85, b.z); pk.userData = { pickable: true, name: shortTitle(g.t, 36), g, belt: b, hint: S.rHint }; sc.add(pk); L.packets.push(pk); A.picks.push(pk); hud();
+    // Cartel 3D corto y grande; el texto completo se lee arriba (prompt3) al acercarte o cargarlo.
+    const lab = textSprite(shortTitle(g.t, 40), { w: 520, size: 46, pad: 18, lines: 2, scale: 0.0074 }); lab.position.y = 1.15; pk.add(lab);
+    pk.position.set(-7.6, 0.85, b.z); pk.userData = { pickable: true, name: g.t, g, belt: b, hint: g.t }; sc.add(pk); L.packets.push(pk); A.picks.push(pk); hud();
   };
   const remove = (pk) => { sc.remove(pk); L.packets = L.packets.filter((x) => x !== pk); A.picks = A.picks.filter((x) => x !== pk); };
   const deliver = (pk, p) => {
@@ -750,7 +753,7 @@ function gIsland(cv) {
   };
   const place = (cr, ped) => {
     A.carry = null; cr.userData.carried = false; cr.scale.setScalar(1); const ok = cr.userData.cap === ped.userData.cap;
-    if (ok) { cr.userData.done = true; ped.userData.done = true; L.placed++; L.score += 250; cr.position.set(ped.position.x, ped.position.y + 0.72, ped.position.z); ped.userData.ring.material.color.set(0xffd34d); burst(E, cr.position, 0xffd27a, 36); const gs = capGotchas(cr.userData.cap, L.to); if (gs[0]) { L.review.push(gs[0]); learn(gs[0], true, false); } else { SFX.ok(); react(true); } const sign = textSprite(gs.length ? '⚠ ' + gs[0].t : S.mNoGotcha, { w: 620, size: 30, lines: 3, bg: gs.length ? '#f5c451' : '#2fae74', fg: '#161616', border: 'rgba(0,0,0,.2)', scale: 0.0036 }); sign.position.set(ped.position.x, 2.8, ped.position.z); sc.add(sign); L.objs.push(sign); L.msg = 'ok|' + CAPS[cr.userData.cap].name + (gs[0] ? S.mWatch + gs[0].t : ''); if (L.placed === 4) bridge(); }
+    if (ok) { cr.userData.done = true; ped.userData.done = true; L.placed++; L.score += 250; cr.position.set(ped.position.x, ped.position.y + 0.72, ped.position.z); ped.userData.ring.material.color.set(0xffd34d); burst(E, cr.position, 0xffd27a, 36); const gs = capGotchas(cr.userData.cap, L.to); if (gs[0]) { L.review.push(gs[0]); learn(gs[0], true, false); } else { SFX.ok(); react(true); } const sign = textSprite(gs.length ? '⚠ ' + gs[0].t : S.mNoGotcha, { w: 640, size: 40, pad: 18, lines: 3, bg: gs.length ? '#f5c451' : '#2fae74', fg: '#161616', border: 'rgba(0,0,0,.2)', scale: 0.0045 }); sign.position.set(ped.position.x, 2.8, ped.position.z); sc.add(sign); L.objs.push(sign); L.msg = 'ok|' + CAPS[cr.userData.cap].name + (gs[0] ? S.mWatch + gs[0].t : ''); if (L.placed === 4) bridge(); }
     else { SFX.no(); react(false); L.mistakes++; L.score = Math.max(0, L.score - 60); shake(E, 0.18, 300); cr.position.copy(cr.userData.home); L.msg = 'no|' + S.mWrong(C[L.from]); }
     hud();
   };
@@ -795,7 +798,7 @@ function gOncall(cv) {
   desks.forEach((d) => A.zones.push({ pos: d.pos, accepts: (tk) => handoff(tk, d), label: (tk) => S.gHandoff(C[d.k]) }));
   const raise = () => {
     const lv = LV[L.level]; const free = racks.filter((r) => !L.inc.some((x) => x.r === r)); const r = free[Math.floor(Math.random() * free.length)]; const g = pickG(L.used);
-    const tk = new THREE.Group(); const tab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.04), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xff3030, emissiveIntensity: 0.8 })); tk.add(tab); const lab = textSprite('INC · ' + shortTitle(g.t, 60), { w: 620, size: 30, lines: 2, bg: 'rgba(60,8,8,.9)', scale: 0.0035 }); lab.position.y = 0.6; tk.add(lab); tk.position.set(r.front.x, 1.2, r.front.z); tk.userData = { g, name: 'ticket', hint: S.gHint }; sc.add(tk); A.picks.push(tk);
+    const tk = new THREE.Group(); const tab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.04), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xff3030, emissiveIntensity: 0.8 })); tk.add(tab); const lab = textSprite('INC · ' + shortTitle(g.t, 44), { w: 560, size: 42, pad: 18, lines: 2, bg: 'rgba(60,8,8,.92)', scale: 0.005 }); lab.material.depthTest = false; lab.renderOrder = 9; lab.position.y = 0.75; tk.add(lab); tk.position.set(r.front.x, 1.2, r.front.z); tk.userData = { g, name: g.t, hint: g.t + ' — ' + S.gHint }; sc.add(tk); A.picks.push(tk);
     const inc = { r, g, tk, left: lv.time, id: 4100 + L.done * 7 + L.inc.length }; tk.userData.inc = inc; L.inc.push(inc); live(S.gAlarm(g.t));
   };
   const close = (inc, ok, why) => { learn(inc.g, ok); L.inc = L.inc.filter((x) => x !== inc); A.picks = A.picks.filter((x) => x !== inc.tk); sc.remove(inc.tk); inc.r.panel.material.opacity = 0; L.done++; if (ok) { L.res++; L.score += Math.round(300 + inc.left * 25); burst(E, new THREE.Vector3(inc.r.front.x, 2, inc.r.front.z), 0x2fae74, 40); L.msg = 'ok|' + S.gResolved(inc.id, C[inc.g.p]); } else { L.lives--; L.review.push(inc.g); shake(E, 0.3, 500); for (let i = 0; i < 12; i++) L.smoke.push(Object.assign(new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, opacity: 0.5, depthWrite: false })), { userData: { life: 2 + Math.random() } })); L.smoke.slice(-12).forEach((s) => { s.position.set(inc.r.front.x - inc.r.side * 0.4, 2.4, inc.r.front.z + (Math.random() - 0.5)); s.scale.set(0.7, 0.7, 1); sc.add(s); }); L.msg = 'no|' + S.gWasTeam(why, C[inc.g.p]); if (L.lives <= 0) return end(); } if (L.done >= LV[L.level].n) return nextLevel(); hud(); };
@@ -830,7 +833,7 @@ function gTerminal(cv) {
   const lamp = new THREE.PointLight(0xffae5c, 1.4, 22, 1.4); lamp.position.set(0, 5, 0); lamp.castShadow = true; sc.add(lamp);
   aEnv(E, 'hdr_fireplace').then((env) => { if (env && !E.dead) sc.environment = env; });
   const floor = floorBox(E, 0, 0, 14, 12, 0, Object.assign(aPBR('wood_table_001', [3, 3]), { roughness: 1 }));
-  const A = makeAvatar(E, cv, { start: new THREE.Vector3(0, 0.01, 4), yaw: -Math.PI / 2, bounds: [-6.6, 6.6, -5.2, 5.6], camDist: 6.4, camH: 3.6, actLabel: S.tAct, beacon: false });
+  const A = makeAvatar(E, cv, { start: new THREE.Vector3(0, 0.01, 4), yaw: -Math.PI / 2, bounds: [-6.6, 6.6, -5.2, 5.6], camDist: 6.4, camH: 3.6, camFit: 1.0, actLabel: S.tAct, beacon: false });
   A.cols.push(floor.col);
   const risers = [[-4.5, -2.5], [4.5, -2.5], [-4.5, 2.6], [4.5, 2.6]].map(([x, z]) => { const r = floorBox(E, x, z, 1.8, 1.8, 1.0, { color: 0x6b4a2f }); r.mesh.visible = false; r.col.off = true; A.cols.push(r.col); return r; });
   // consola CRT
@@ -860,17 +863,18 @@ function gTerminal(cv) {
     screen([{ t: S.tCmd(L.level + 1), c: '#7dffb4' }, { t: q.text }, { t: S.tBring, c: '#2f9e64' }]); hud();
   };
   const insert = (tok) => {
+    if (!L.q) return; // entre respuesta y próxima pregunta no se aceptan tokens (ni doble toque)
     A.carry = null; tok.userData.carried = false; const ok = tok.userData.v === L.q.answer; const lv = LV[L.level]; if (L.q.kind === 'cloud') learn(L.q.g, ok); else learn(capGotchas(L.q.c.id, L.q.b)[0], ok, false);
     if (ok) { L.n++; L.streak++; const mult = L.streak >= 5 ? 2 : 1; L.score += (150 + Math.min(L.streak, 8) * 25) * mult; sc.remove(tok); burst(E, new THREE.Vector3(0, 1.8, -3.6), 0x4dff9a, 50); screen([{ t: 'deploying… [##########] 100%  ✔ ok', c: L.streak >= 5 ? '#ffc35a' : '#4dff9a' }, { t: L.streak >= 5 ? S.tSudo : S.tStreak(L.streak), c: '#ffc35a' }]); glow.color.set(L.streak >= 5 ? 0xffb347 : 0x55ff9a); L.msg = 'ok|' + S.tRight(L.streak >= 5);
-      if (L.n >= lv.n) { hud(); return nextLevel(); } setTimeout(() => { if (GM.running) ask(); }, RM() ? 0 : 900); }
-    else { L.streak = 0; L.lives--; tok.position.copy(tok.userData.home); shake(E, 0.15, 300); glow.color.set(0xff4060); setTimeout(() => glow.color.set(0x55ff9a), 500); const right = L.q.kind === 'cloud' ? C[L.q.answer] : L.q.answer; screen([{ t: S.tErr(right), c: '#ff5a6a' }, { t: L.q.text }]); L.msg = 'no|' + S.tWrong(right); L.review.push(L.q.kind === 'cloud' ? L.q.g : (capGotchas(L.q.c.id, L.q.b)[0] || null)); if (L.lives <= 0) return end(); setTimeout(() => { if (GM.running) ask(); }, RM() ? 0 : 1200); }
+      L.q = null; A.picks = []; if (L.n >= lv.n) { hud(); return nextLevel(); } setTimeout(() => { if (GM.running) ask(); }, RM() ? 0 : 900); }
+    else { L.streak = 0; L.lives--; tok.position.copy(tok.userData.home); shake(E, 0.15, 300); glow.color.set(0xff4060); setTimeout(() => glow.color.set(0x55ff9a), 500); const right = L.q.kind === 'cloud' ? C[L.q.answer] : L.q.answer; screen([{ t: S.tErr(right), c: '#ff5a6a' }, { t: L.q.text }]); L.msg = 'no|' + S.tWrong(right); L.review.push(L.q.kind === 'cloud' ? L.q.g : (capGotchas(L.q.c.id, L.q.b)[0] || null)); L.q = null; A.picks = []; if (L.lives <= 0) return end(); setTimeout(() => { if (GM.running) ask(); }, RM() ? 0 : 1200); }
     hud();
   };
   const nextLevel = async () => { A.enabled = false; levelDone(); if (L.level + 1 >= LV.length) return end(true); L.level++; L.n = 0; L.lives = Math.min(3, L.lives + 1); A.spawn(); await A.banner(S.level(L.level + 1), LV[L.level].name); if (GM.running) { A.enabled = true; ask(); } };
   const end = (won) => { if (!GM.running) return; GM.running = false; A.enabled = false; screen([{ t: '$ shutdown -h now', c: '#8a8a8a' }]); endScreen(L.score, (won ? S.tWon : S.reached(L.level + 1)) + S.tEnd(L.streak), S.tShare(L.score, L.level + 1), L.review.filter(Boolean).slice(0, 8), won ? 3 : L.level); };
   A.onTick = (dt, t) => {
     slot.rotation.z += dt; L.tokens.forEach((tok, i) => { tok.userData.cube.rotation.y += dt * 1.5; if (tok.userData.carried) return; const lv = LV[L.level]; if (lv && lv.orbit && !lv.risers) { tok.userData.ang += dt * 0.35; tok.position.x = Math.cos(tok.userData.ang) * 3.6; tok.position.z = Math.sin(tok.userData.ang) * 2.6 + 0.4; } tok.position.y = tok.userData.home.y + Math.sin(t * 2 + i) * 0.12; });
-    if (!GM.running || !A.enabled || !LV[L.level].time) return; if (!GM.tut) L.left -= dt; if (L.left <= 0) { L.lives--; L.streak = 0; L.msg = 'no|' + S.tTimeUp; if (L.q) { L.review.push(L.q.kind === 'cloud' ? L.q.g : null); if (L.q.kind === 'cloud') learn(L.q.g, false); } if (L.lives <= 0) return end(); ask(); } const s = Math.ceil(L.left); if (s !== L.ls) { L.ls = s; hud(); }
+    if (!GM.running || !A.enabled || !LV[L.level].time || !L.q) return; if (!GM.tut) L.left -= dt; if (L.left <= 0) { L.lives--; L.streak = 0; L.msg = 'no|' + S.tTimeUp; if (L.q) { L.review.push(L.q.kind === 'cloud' ? L.q.g : null); if (L.q.kind === 'cloud') learn(L.q.g, false); } if (L.lives <= 0) return end(); ask(); } const s = Math.ceil(L.left); if (s !== L.ls) { L.ls = s; hud(); }
   };
   const hud = () => hud3p([[`${L.level + 1}/3`, S.stLevel], [`${L.n}/${LV[L.level].n}`, S.tStAns], [NF(L.score), S.stScore], [String(L.streak) + (L.streak >= 5 ? ' · sudo' : ''), S.tStStreak], [lifeStr(L.lives), S.lives]].concat(LV[L.level].time ? [[Math.max(0, Math.ceil(L.left)) + ' s', S.tStTime]] : []),
     L.msg || (L.q ? '|' + L.q.text : ''), S.tKeys,

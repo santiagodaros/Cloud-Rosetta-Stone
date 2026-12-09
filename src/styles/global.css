@@ -477,6 +477,77 @@ main li a {
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18);
   opacity: 1;
 }
+/* Con JS, la pastilla es un elemento aparte (lc-thumb) que la view transition desliza. */
+.lc-tabs {
+  position: relative;
+}
+.lc-tabs .lc-tab {
+  position: relative;
+  z-index: 1;
+}
+.lc-tabs.has-thumb .lc-tab.on {
+  background: transparent;
+  box-shadow: none;
+}
+.lc-thumb {
+  display: none;
+}
+.lc-tabs.has-thumb .lc-thumb {
+  display: block;
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 980px;
+  background: var(--c-thumb);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18);
+  view-transition-name: lc-thumb;
+}
+
+/* Navegación entre páginas sin "recarga" visible: el navegador anima de una página a la otra
+   (Chrome/Edge/Safari; en Firefox navega como siempre). El header queda fijo, la pastilla se
+   desliza y el contenido entra con un fundido corto. */
+@view-transition {
+  navigation: auto;
+}
+.lc-top {
+  view-transition-name: lc-top;
+}
+.lc-main {
+  view-transition-name: lc-main;
+}
+::view-transition-group(lc-thumb) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+::view-transition-old(lc-main) {
+  animation: 0.16s ease-in both lc-vt-out;
+}
+::view-transition-new(lc-main) {
+  animation: 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both lc-vt-in;
+}
+::view-transition-group(lc-main) {
+  animation-duration: 0.32s;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+@keyframes lc-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lc-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
 .lc-topr {
   display: flex;
   align-items: center;

@@ -76,14 +76,42 @@ const tabs = [
           {BRAND.name}
         </a>
         <nav class="lc-tabs" aria-label={s.navSections}>
+          <span class="lc-thumb" aria-hidden="true"></span>
           {
             tabs.map((tb) => (
-              <a class:list={['lc-tab', { on: tb.id === section }]} href={tb.href} aria-current={tb.id === section ? 'page' : undefined}>
+              <a
+                class:list={['lc-tab', { on: tb.id === section }]}
+                href={tb.href}
+                aria-current={tb.id === section ? 'page' : undefined}
+                style={`view-transition-name: lc-tab-${tb.id}`}
+              >
                 {tb.label}
               </a>
             ))
           }
         </nav>
+        <script is:inline>
+          // Pastilla de la pestaña activa: se ubica antes del primer pintado para que la
+          // transición entre páginas (view transitions) la deslice de una pestaña a la otra.
+          (function () {
+            var nav = document.currentScript.previousElementSibling;
+            var thumb = nav.firstElementChild;
+            var place = function () {
+              var on = nav.querySelector('.lc-tab.on');
+              if (!on) return (thumb.style.display = 'none');
+              thumb.style.display = '';
+              thumb.style.left = on.offsetLeft + 'px';
+              thumb.style.width = on.offsetWidth + 'px';
+            };
+            place();
+            nav.classList.add('has-thumb');
+            addEventListener('resize', place);
+            if (document.fonts) document.fonts.ready.then(place);
+            // En mobile la barra scrollea: que la pestaña activa quede a la vista.
+            var on = nav.querySelector('.lc-tab.on');
+            if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+          })();
+        </script>
         <div class="lc-topr">
           <a class="lc-iconbtn" href={href(`${lang}/search/`)} aria-label={s.search} title={s.search}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
@@ -131,7 +159,7 @@ const tabs = [
         </div>
       </div>
     </header>
-    <main class="mx-auto max-w-[1180px] px-4 py-10 sm:px-[22px]">
+    <main class="lc-main mx-auto max-w-[1180px] px-4 py-10 sm:px-[22px]">
       <slot />
     </main>
     <footer class="lc-foot">
