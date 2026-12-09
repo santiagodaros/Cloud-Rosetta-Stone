@@ -1,7 +1,7 @@
 # Dataset abierto
 
 Todo el contenido publicado está disponible como JSON estático, generado en cada build (no hay API con
-estado ni límites de uso). Licencia **CC BY-SA 4.0**: citá "Letra Chica" con link.
+estado ni límites de uso). Licencia **CC BY-SA 4.0**: citá "Nube a Nube" con link.
 
 | Endpoint | Contenido |
 |---|---|

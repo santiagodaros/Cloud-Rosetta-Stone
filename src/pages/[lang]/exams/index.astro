@@ -31,7 +31,7 @@ const byProvider = PROVIDERS.map((p) => ({
 <Base lang={lang} title={`${s.examsTitle} — ${BRAND.name}`} description={s.examsIntro} altPath="exams/">
   <h1 class="lc-h1">{s.examsTitle}</h1>
   <p class="lc-lead">{s.examsIntro}</p>
-  <div class="mb-8"><a class="inline-flex min-h-6 items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium no-underline hover:bg-surface-2" href={practiceHref(lang)}>🃏 {s.practice}</a></div>
+  <div class="mb-8"><a class="lc-link" href={practiceHref(lang)}>{s.practice} <i set:html={'<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>'} /></a></div>
 
   <div class="grid gap-6 lg:grid-cols-3">
     {
@@ -42,13 +42,15 @@ const byProvider = PROVIDERS.map((p) => ({
             {exams.map((exam) => {
               const n = gotchasForExam(exam.code).length;
               return (
-                <li class="rounded-lg border border-line bg-surface p-3">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <a class="font-mono font-semibold" href={examsHref(lang, exam.code)}>{exam.code}</a>
-                    <ExamStatus exam={exam} lang={lang} />
-                    <span class="ml-auto text-xs text-muted">{s.gotchaCount(n)}</span>
-                  </div>
-                  <p class="mt-1 text-sm text-muted">{exam.name}</p>
+                <li>
+                  <a class="ex-row" href={examsHref(lang, exam.code)}>
+                    <span class="flex flex-wrap items-center gap-2">
+                      <span class="ex-code">{exam.code}</span>
+                      <ExamStatus exam={exam} lang={lang} />
+                      <span class="ml-auto text-xs text-muted">{s.gotchaCount(n)}</span>
+                    </span>
+                    <span class="mt-1 block text-sm text-muted">{exam.name}</span>
+                  </a>
                 </li>
               );
             })}
@@ -58,3 +60,25 @@ const byProvider = PROVIDERS.map((p) => ({
     }
   </div>
 </Base>
+
+<style>
+  .ex-row {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--c-surface);
+    box-shadow: var(--shadow);
+    color: var(--c-text);
+    text-decoration: none !important;
+    transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1), box-shadow 0.3s;
+  }
+  .ex-row:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lift);
+  }
+  .ex-code {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-weight: 700;
+    font-size: 15px;
+  }
+</style>

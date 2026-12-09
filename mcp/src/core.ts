@@ -194,7 +194,7 @@ export function formatPattern(p: Pattern, ds: Dataset, lang: Locale, providers?:
 
 export function checkSchema(ds: { schema_version?: number }): void {
   if (ds.schema_version !== SUPPORTED_SCHEMA_VERSION) {
-    throw new Error(`Unsupported dataset schema_version ${ds.schema_version}; this server understands ${SUPPORTED_SCHEMA_VERSION}. Update letra-chica-mcp.`);
+    throw new Error(`Unsupported dataset schema_version ${ds.schema_version}; this server understands ${SUPPORTED_SCHEMA_VERSION}. Update nube-a-nube-mcp.`);
   }
 }
 

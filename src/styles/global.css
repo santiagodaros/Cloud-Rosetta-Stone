@@ -30,6 +30,7 @@
   --c-aws-bg: #fdf0e3;
   --c-gcp: #137333;
   --c-gcp-bg: #e6f4ea;
+  --c-on-p: #ffffff;
   --c-ok: #116329;
   --c-warn: #7d4e00;
   --c-bad: #b62324;
@@ -66,6 +67,7 @@
     --c-aws-bg: rgba(255, 171, 94, 0.16);
     --c-gcp: #63d48a;
     --c-gcp-bg: rgba(99, 212, 138, 0.16);
+    --c-on-p: #0b0b0f;
     --c-ok: #30d158;
     --c-warn: #ffd60a;
     --c-bad: #ff6961;
@@ -102,6 +104,7 @@
   --c-aws-bg: rgba(255, 171, 94, 0.16);
   --c-gcp: #63d48a;
   --c-gcp-bg: rgba(99, 212, 138, 0.16);
+  --c-on-p: #0b0b0f;
   --c-ok: #30d158;
   --c-warn: #ffd60a;
   --c-bad: #ff6961;
@@ -317,6 +320,17 @@ main p a,
 main li a {
   text-decoration: underline;
   text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+main p a:hover,
+main li a:hover {
+  text-decoration-color: currentColor;
+}
+/* Tarjetas que son links enteros: sin subrayado (el contenedor ya se distingue). */
+a.lc-card,
+a.lc-card:hover {
+  text-decoration: none;
 }
 
 /* Shiki dual theme: el componente <Code> emite --shiki-light/--shiki-dark. */
@@ -448,6 +462,18 @@ main li a {
   scrollbar-width: none;
   max-width: 100%;
 }
+.lc-tabs.fade-r {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+}
+.lc-tabs.fade-l {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px);
+  mask-image: linear-gradient(90deg, transparent, #000 40px);
+}
+.lc-tabs.fade-l.fade-r {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
 .lc-tab {
   min-height: 40px;
   padding: 0 14px;
@@ -473,6 +499,77 @@ main li a {
   background: var(--c-thumb);
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18);
   opacity: 1;
+}
+/* Con JS, la pastilla es un elemento aparte (lc-thumb) que la view transition desliza. */
+.lc-tabs {
+  position: relative;
+}
+.lc-tabs .lc-tab {
+  position: relative;
+  z-index: 1;
+}
+.lc-tabs.has-thumb .lc-tab.on {
+  background: transparent;
+  box-shadow: none;
+}
+.lc-thumb {
+  display: none;
+}
+.lc-tabs.has-thumb .lc-thumb {
+  display: block;
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 980px;
+  background: var(--c-thumb);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18);
+  view-transition-name: lc-thumb;
+}
+
+/* Navegación entre páginas sin "recarga" visible: el navegador anima de una página a la otra
+   (Chrome/Edge/Safari; en Firefox navega como siempre). El header queda fijo, la pastilla se
+   desliza y el contenido entra con un fundido corto. */
+@view-transition {
+  navigation: auto;
+}
+.lc-top {
+  view-transition-name: lc-top;
+}
+.lc-main {
+  view-transition-name: lc-main;
+}
+::view-transition-group(lc-thumb) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+::view-transition-old(lc-main) {
+  animation: 0.16s ease-in both lc-vt-out;
+}
+::view-transition-new(lc-main) {
+  animation: 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both lc-vt-in;
+}
+::view-transition-group(lc-main) {
+  animation-duration: 0.32s;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+@keyframes lc-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lc-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
 }
 .lc-topr {
   display: flex;
@@ -537,24 +634,40 @@ main li a {
 .lc-iconbtn {
   background: var(--c-seg);
 }
-.lc-origin {
-  display: inline-flex;
+/* Preferencias (Mi nube, tema, idioma) en un panel nativo (popover): el header queda en una sola fila. */
+.lc-prefs {
+  position: fixed;
+  inset: auto;
+  top: 60px;
+  right: max(16px, calc((100vw - 1180px) / 2 + 22px));
+  margin: 0;
+  width: min(300px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  background: var(--c-bg, var(--c-bar));
+  color: var(--c-text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.lc-prefs:popover-open {
+  display: grid;
+  gap: 10px;
+}
+.lc-prow {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 6px 0 14px;
-  border-radius: 980px;
-  background: var(--c-seg);
+  justify-content: space-between;
+  gap: 12px;
   font-size: 13px;
   font-weight: 500;
   color: var(--c-muted);
 }
-.lc-origin select {
-  min-height: 36px;
+.lc-prow select {
+  min-height: 40px;
   border: 0;
   border-radius: 980px;
-  padding: 0 8px;
-  background: var(--c-thumb);
+  padding: 0 12px;
+  background: var(--c-seg);
   color: var(--c-text);
   font: inherit;
   font-weight: 600;
@@ -589,23 +702,8 @@ main li a {
   .lc-topin {
     padding: 8px 16px;
   }
-  .lc-topr {
-    width: 100%;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .lc-theme button,
-  .lc-lang a,
-  .lc-lang span,
-  .lc-iconbtn {
-    min-width: 38px;
-    min-height: 40px;
-  }
-  .lc-origin span {
-    display: none;
-  }
-  .lc-origin {
-    padding-left: 6px;
+  .lc-prefs {
+    top: 56px;
   }
 }
 
@@ -632,4 +730,20 @@ main h3.uppercase {
   letter-spacing: -0.01em;
   font-size: 13px;
   color: var(--c-accent);
+}
+
+/* Chevron de los links "Ver más" (antes solo en la portada). */
+.lc-chev {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lc-link .lc-chev {
+  width: 0.95em;
+  height: 0.95em;
+  stroke-width: 2.2;
 }

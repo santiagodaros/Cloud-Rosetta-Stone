@@ -72,6 +72,28 @@ jobs:
           path: .lighthouseci
           if-no-files-found: ignore
 
+  play-smoke:
+    name: Juegos 3D (prueba de humo en Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Chromium para Playwright
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      # Arranca los 4 juegos de /play/ en es (desktop) y en (mobile táctil) con WebGL por
+      # software: el motor monta, el personaje se mueve, las acciones accesibles responden y
+      # no hay errores de consola ni requests fallidas.
+      - name: Smoke de /play/
+        run: pnpm smoke:play
+
   terraform-matrix:
     name: Descubrir módulos de Terraform
     runs-on: ubuntu-latest

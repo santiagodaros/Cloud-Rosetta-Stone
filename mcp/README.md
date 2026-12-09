@@ -1,6 +1,6 @@
-# Letra Chica MCP server
+# Nube a Nube MCP server
 
-MCP server de **solo lectura** sobre el [dataset de Letra Chica](../docs/DATASET.md). Le da a Claude,
+MCP server de **solo lectura** sobre el [dataset de Nube a Nube](../docs/DATASET.md). Le da a Claude,
 Copilot o cualquier cliente MCP las diferencias documentadas entre Azure, AWS y Google Cloud, cada una con
 su fuente oficial y su fecha de verificación, para que las cite en vez de inventarlas.
 
@@ -35,7 +35,7 @@ pnpm build
 **Claude Code:**
 
 ```bash
-claude mcp add letra-chica -- node "$(pwd)/dist/index.js"
+claude mcp add nube-a-nube -- node "$(pwd)/dist/index.js"
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`) o cualquier cliente que use el mismo formato:
@@ -43,7 +43,7 @@ claude mcp add letra-chica -- node "$(pwd)/dist/index.js"
 ```json
 {
   "mcpServers": {
-    "letra-chica": {
+    "nube-a-nube": {
       "command": "node",
       "args": ["/ruta/a/Cloud-Rosetta-Stone/mcp/dist/index.js"]
     }
@@ -56,7 +56,7 @@ claude mcp add letra-chica -- node "$(pwd)/dist/index.js"
 ```json
 {
   "servers": {
-    "letra-chica": { "type": "stdio", "command": "node", "args": ["/ruta/a/Cloud-Rosetta-Stone/mcp/dist/index.js"] }
+    "nube-a-nube": { "type": "stdio", "command": "node", "args": ["/ruta/a/Cloud-Rosetta-Stone/mcp/dist/index.js"] }
   }
 }
 ```

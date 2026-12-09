@@ -15,4 +15,9 @@ export default tseslint.config(
   {
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
+  {
+    // Juegos en JS plano sobre Three.js r128 (sin tipos): se excluyen del chequeo de tipos a propósito.
+    files: ['src/scripts/play/**/*.js'],
+    rules: { '@typescript-eslint/ban-ts-comment': ['error', { 'ts-nocheck': false }] },
+  },
 );

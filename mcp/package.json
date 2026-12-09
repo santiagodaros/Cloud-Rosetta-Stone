@@ -1,11 +1,11 @@
 {
-  "name": "letra-chica-mcp",
+  "name": "nube-a-nube-mcp",
   "version": "0.1.0",
-  "description": "MCP server de solo lectura sobre el dataset de Letra Chica: gotchas multicloud verificados, con fuente oficial y fecha.",
+  "description": "MCP server de solo lectura sobre el dataset de Nube a Nube: gotchas multicloud verificados, con fuente oficial y fecha.",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "letra-chica-mcp": "dist/index.js"
+    "nube-a-nube-mcp": "dist/index.js"
   },
   "files": [
     "dist"

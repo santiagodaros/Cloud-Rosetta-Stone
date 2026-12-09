@@ -8,7 +8,7 @@ import { publishedPatterns, site } from '../src/lib/site.ts';
 const ds = {
   schema_version: 1,
   generated_at: '2026-10-06T00:00:00Z',
-  attribution: 'Letra Chica',
+  attribution: 'Nube a Nube',
   gotchas: flatGotchas(new URL('https://example.org/')),
   patterns: publishedPatterns.map(({ pattern, implementations }) => ({ ...pattern, implementations })),
   capabilities: site.capabilities,

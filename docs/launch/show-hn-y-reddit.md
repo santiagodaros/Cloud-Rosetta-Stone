@@ -8,7 +8,7 @@ quedate respondiendo las primeras 2–3 horas. Nada de pedir votos, ni en HN ni 
 **Título** (≤ 80 caracteres):
 
 ```text
-Show HN: Letra Chica – where the analogy breaks between AWS, Azure and GCP
+Show HN: Nube a Nube – where the analogy breaks between AWS, Azure and GCP
 ```
 
 **URL:** `{SITE}/en/` (no el repo: HN prefiere algo que se pueda usar sin clonar).
@@ -18,7 +18,7 @@ Show HN: Letra Chica – where the analogy breaks between AWS, Azure and GCP
 ```text
 Hi HN, I'm a cloud infrastructure engineer, mostly on Azure. Every time I design something on AWS or GCP the equivalence tables tell me which service to use, but not what breaks when I translate the architecture.
 
-Letra Chica ("the fine print" in Spanish) compares full patterns instead of individual services. Each pattern has the same topology on all three clouds, what implements each role, a cost model, and the fine print: documented differences, each with an official source and a verification date. A few examples:
+Nube a Nube ("the fine print" in Spanish) compares full patterns instead of individual services. Each pattern has the same topology on all three clouds, what implements each role, a cost model, and the fine print: documented differences, each with an official source and a verification date. A few examples:
 
 - Azure lifecycle prefix filters must start with the container name. The "incoming/" filter that works on S3 creates fine on Azure and never deletes anything.
 - Cloud SQL for PostgreSQL IAM users for service accounts drop the ".gserviceaccount.com" suffix.

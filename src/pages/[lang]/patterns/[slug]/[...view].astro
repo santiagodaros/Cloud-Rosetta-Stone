@@ -51,57 +51,58 @@ const navViews = VIEWS.filter((v) => v.providers.length === 2 && PROVIDERS.index
     <header class="mb-8 max-w-4xl">
       <h1 class="lc-h1">{title}</h1>
       <p class="mb-4 text-muted">{t(pattern.summary, lang)}</p>
-      <details class="rounded-lg border border-line bg-surface p-4 text-sm">
-        <summary class="cursor-pointer font-semibold">{s.problem}</summary>
-        <p class="mt-2 leading-relaxed text-muted">{t(pattern.problem, lang)}</p>
-        <p class="mt-2 text-xs text-muted">{s.topologyNote}</p>
-      </details>
+      <section class="pt-problem">
+        <p class="pt-problem-k">{s.problemEyebrow}</p>
+        <p class="pt-problem-t">{t(pattern.problem, lang)}</p>
+        <p class="pt-problem-n">{s.topologyNote}</p>
+      </section>
     </header>
 
-    <nav class="mb-6 flex flex-wrap items-center gap-2 text-sm" aria-label={s.compare}>
-      <span class="text-muted">{s.compare}:</span>
-      {
-        navViews.map((v) => {
-          const label = v.id === 'all' ? s.allThree : v.providers.map((p) => PROVIDER_META[p].short).join(` ${s.vs} `);
-          return v.id === viewId ? (
-            <span class="rounded-full bg-fg px-3 py-1 font-medium text-bg" aria-current="page">{label}</span>
-          ) : (
-            <a class="rounded-full border border-line px-3 py-1 text-fg no-underline hover:bg-surface-2" href={patternHref(lang, pattern.id, v.id)}>
-              {label}
-            </a>
-          );
-        })
-      }
+    <div class="pt-bar">
+      <nav class="pt-seg" aria-label={s.compare}>
+        {
+          navViews.map((v) => {
+            const label = v.id === 'all' ? s.allThree : v.providers.map((p) => PROVIDER_META[p].short).join(` ${s.vs} `);
+            return v.id === viewId ? (
+              <span class="pt-seg-i on" aria-current="page">{label}</span>
+            ) : (
+              <a class="pt-seg-i" href={patternHref(lang, pattern.id, v.id)}>{label}</a>
+            );
+          })
+        }
+      </nav>
       {
         view.providers.length === 2 && (
-          <a class="text-xs text-muted" href={patternHref(lang, pattern.id, `${view.providers[1]}-vs-${view.providers[0]}`)} title="swap">
-            ⇄
+          <a class="pt-icon" href={patternHref(lang, pattern.id, `${view.providers[1]}-vs-${view.providers[0]}`)} title={s.swapSides} aria-label={s.swapSides}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
           </a>
         )
       }
-      <button
-        type="button"
-        id="copy-comparison"
-        class="ml-auto inline-flex min-h-8 items-center rounded-full border border-line px-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
-        data-md={comparisonMd}
-        data-done={s.copiedMarkdown}
-        data-pagefind-ignore>⧉ {s.copyComparison}</button>
-      <button
-        type="button"
-        class="copy-md inline-flex min-h-8 items-center rounded-full border border-line px-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
-        data-md={embedMd}
-        data-done={s.embedCopied}
-        title={s.embedHint}
-        data-pagefind-ignore>⧈ {s.embedCompare}</button>
-      <a
-        class="inline-flex min-h-8 items-center rounded-full border border-line px-3 text-xs text-muted no-underline hover:bg-surface-2 hover:text-fg"
-        href={migrateHref(lang, view.providers.length === 2 ? { from: view.providers[0], to: view.providers[1], p: pattern.id } : { p: pattern.id })}
-        data-pagefind-ignore>☑ {s.migrateThis}</a>
-      <a
-        class="inline-flex min-h-8 items-center rounded-full border border-line px-3 text-xs text-muted no-underline hover:bg-surface-2 hover:text-fg"
-        href={adrHref(lang, { p: pattern.id })}
-        data-pagefind-ignore>✎ {s.adrThis}</a>
-    </nav>
+      <details class="pt-menu" data-pagefind-ignore>
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 9l5-5 5 5M5 15v4h14v-4" /></svg>
+          <span>{s.exportMenu}</span>
+        </summary>
+        <div class="pt-menu-pop">
+          <button type="button" class="copy-md" data-md={comparisonMd} data-done={s.copiedMarkdown}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
+            <span>{s.copyComparison}</span>
+          </button>
+          <button type="button" class="copy-md" data-md={embedMd} data-done={s.embedCopied} title={s.embedHint}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" /></svg>
+            <span>{s.embedCompare}</span>
+          </button>
+          <a href={migrateHref(lang, view.providers.length === 2 ? { from: view.providers[0], to: view.providers[1], p: pattern.id } : { p: pattern.id })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8.5 12.5l2.5 2.5 5-6" /></svg>
+            <span>{s.migrateThis}</span>
+          </a>
+          <a href={adrHref(lang, { p: pattern.id })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z" /><path d="M14 4v5h5M9 13h6M9 17h4" /></svg>
+            <span>{s.adrThis}</span>
+          </a>
+        </div>
+      </details>
+    </div>
 
     <RoleExplorer bundle={bundle} providers={view.providers} lang={lang} />
 
@@ -112,16 +113,188 @@ const navViews = VIEWS.filter((v) => v.providers.length === 2 && PROVIDERS.index
 </Base>
 
 <script>
-  for (const btn of document.querySelectorAll<HTMLButtonElement>('#copy-comparison, .copy-md')) {
-    const label = btn.textContent;
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('.copy-md')) {
+    const span = btn.querySelector('span')!;
+    const label = span.textContent;
     btn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(btn.dataset.md ?? '');
-        btn.textContent = `✓ ${btn.dataset.done}`;
-        setTimeout(() => (btn.textContent = label), 1500);
+        span.textContent = `✓ ${btn.dataset.done}`;
+        setTimeout(() => (span.textContent = label), 1500);
       } catch {
         /* Sin permiso de portapapeles. */
       }
     });
   }
+  // El menú se cierra al tocar afuera o con Escape.
+  const menu = document.querySelector<HTMLDetailsElement>('.pt-menu');
+  if (menu) {
+    document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target as Node)) menu.open = false; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary')!.focus(); } });
+  }
 </script>
+
+<style>
+  .pt-problem {
+    margin-top: 6px;
+    padding: 16px 20px;
+    border-radius: 18px;
+    background: var(--c-surface);
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--c-accent);
+  }
+  .pt-problem-k {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-accent);
+  }
+  .pt-problem-t {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .pt-problem-n {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    color: var(--c-muted);
+  }
+  .pt-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .pt-seg {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 980px;
+    background: var(--c-seg);
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .pt-seg-i {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 980px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--c-text);
+    text-decoration: none !important;
+    white-space: nowrap;
+  }
+  .pt-seg-i:hover {
+    opacity: 0.7;
+  }
+  .pt-seg-i.on {
+    background: var(--c-thumb);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18);
+    opacity: 1;
+  }
+  .pt-icon,
+  .pt-menu summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    min-width: 40px;
+    border-radius: 980px;
+    color: var(--c-text);
+    background: var(--c-seg);
+    text-decoration: none !important;
+    cursor: pointer;
+    flex: none;
+  }
+  .pt-icon:hover,
+  .pt-menu summary:hover {
+    filter: brightness(0.96);
+  }
+  .pt-bar svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+  }
+  .pt-menu {
+    position: relative;
+    margin-left: auto;
+    flex: none;
+  }
+  .pt-menu summary {
+    list-style: none;
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .pt-menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .pt-menu-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    display: grid;
+    min-width: 260px;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--c-surface);
+    box-shadow: var(--lift);
+    border: 1px solid var(--c-border);
+  }
+  .pt-menu-pop > * {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+  .pt-menu-pop > *:hover,
+  .pt-menu-pop > *:focus-visible {
+    background: var(--c-surface-2);
+  }
+  .pt-menu-pop svg {
+    color: var(--c-muted);
+  }
+  @media (max-width: 640px) {
+    .pt-menu summary span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .pt-menu summary {
+      padding: 0;
+    }
+    .pt-menu-pop {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: auto;
+      bottom: 12px;
+      min-width: 0;
+    }
+  }
+</style>

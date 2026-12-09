@@ -3,7 +3,7 @@ import { BRAND } from '../lib/brand.ts';
 import '../styles/global.css';
 import { ui, LOCALES, PROVIDER_META, type Locale } from '../lib/i18n.ts';
 import { PROVIDERS } from '../lib/schema.ts';
-import { adrHref, capabilitiesHref, decideHref, examsHref, homeHref, href, migrateHref, practiceHref } from '../lib/paths.ts';
+import { adrHref, capabilitiesHref, decideHref, examsHref, guideHref, homeHref, href, migrateHref, patternsHref, playHref, practiceHref } from '../lib/paths.ts';
 
 interface Props {
   lang: Locale;
@@ -22,9 +22,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImageUrl = new URL(href(ogImage), Astro.site).href;
 // Pestaña activa según la sección de la URL (sin prefijo de idioma).
 const rest = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '').replace(/^\/(es|en)\//, '');
-const section = /^patterns\//.test(rest) ? 'patterns' : /^(capabilities|concepts|terraform)\//.test(rest) ? 'dictionary' : /^decide\//.test(rest) ? 'decide' : /^practice\//.test(rest) ? 'practice' : /^exams\//.test(rest) ? 'exams' : '';
+const section = /^patterns\//.test(rest) ? 'patterns' : /^(capabilities|concepts|terraform)\//.test(rest) ? 'dictionary' : /^decide\//.test(rest) ? 'decide' : /^practice\//.test(rest) ? 'practice' : /^exams\//.test(rest) ? 'exams' : /^guide\//.test(rest) ? 'guide' : /^play\//.test(rest) ? 'play' : '';
 const tabs = [
-  { id: 'patterns', label: s.patterns, href: `${homeHref(lang)}#patterns` },
+  { id: 'guide', label: s.guideNav, href: guideHref(lang) },
+  { id: 'play', label: s.playNav, href: playHref(lang) },
+  { id: 'patterns', label: s.patterns, href: patternsHref(lang) },
   { id: 'dictionary', label: s.dictionary, href: capabilitiesHref(lang) },
   { id: 'decide', label: s.decideTab, href: decideHref(lang) },
   { id: 'practice', label: s.practice, href: practiceHref(lang) },
@@ -51,7 +53,7 @@ const tabs = [
     <meta property="og:locale" content={lang === 'es' ? 'es_AR' : 'en_US'} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImageUrl} />
-    <link rel="icon" type="image/svg+xml" href={href('favicon.svg')} />
+    <link rel="icon" type="image/svg+xml" href={href('favicon.svg?v=2')} />
     <link rel="manifest" href={href('manifest.webmanifest')} />
     <link rel="apple-touch-icon" href={href('icons/192.png')} />
     <meta name="theme-color" content="#4338ca" />
@@ -70,55 +72,103 @@ const tabs = [
     <header class="lc-top">
       <div class="lc-topin">
         <a href={homeHref(lang)} class="lc-logo">
-          <img src={href('favicon.svg')} alt="" width="24" height="24" />
+          <img src={href('favicon.svg?v=2')} alt="" width="24" height="24" />
           {BRAND.name}
         </a>
         <nav class="lc-tabs" aria-label={s.navSections}>
+          <span class="lc-thumb" aria-hidden="true"></span>
           {
             tabs.map((tb) => (
-              <a class:list={['lc-tab', { on: tb.id === section }]} href={tb.href} aria-current={tb.id === section ? 'page' : undefined}>
+              <a
+                class:list={['lc-tab', { on: tb.id === section }]}
+                href={tb.href}
+                aria-current={tb.id === section ? 'page' : undefined}
+                style={`view-transition-name: lc-tab-${tb.id}`}
+              >
                 {tb.label}
               </a>
             ))
           }
         </nav>
+        <script is:inline>
+          // Pastilla de la pestaña activa: se ubica antes del primer pintado para que la
+          // transición entre páginas (view transitions) la deslice de una pestaña a la otra.
+          (function () {
+            const nav = document.currentScript.previousElementSibling;
+            const thumb = nav.firstElementChild;
+            const place = function () {
+              const on = nav.querySelector('.lc-tab.on');
+              if (!on) return (thumb.style.display = 'none');
+              thumb.style.display = '';
+              thumb.style.left = on.offsetLeft + 'px';
+              thumb.style.width = on.offsetWidth + 'px';
+            };
+            place();
+            nav.classList.add('has-thumb');
+            addEventListener('resize', place);
+            if (document.fonts) document.fonts.ready.then(place);
+            // En mobile la barra scrollea: que la pestaña activa quede a la vista.
+            const on = nav.querySelector('.lc-tab.on');
+            if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+            // Degradado en el borde cuando hay más pestañas para deslizar.
+            const edges = function () {
+              const max = nav.scrollWidth - nav.clientWidth;
+              nav.classList.toggle('fade-l', max > 2 && nav.scrollLeft > 2);
+              nav.classList.toggle('fade-r', max > 2 && nav.scrollLeft < max - 2);
+            };
+            edges();
+            nav.addEventListener('scroll', edges, { passive: true });
+            addEventListener('resize', edges);
+          })();
+        </script>
         <div class="lc-topr">
           <a class="lc-iconbtn" href={href(`${lang}/search/`)} aria-label={s.search} title={s.search}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
           </a>
-          <label id="origin-picker" class="lc-origin" title={s.originHint} style="visibility: hidden">
-            <span>{s.originLabel}</span>
-            <select id="origin-select">
-              <option value="">{s.originNone}</option>
-              {PROVIDERS.map((p) => <option value={p}>{PROVIDER_META[p].short}</option>)}
-            </select>
-          </label>
-          <div class="lc-seg lc-theme" role="group" aria-label={s.themeGroup}>
-            <button type="button" data-theme-set="light" aria-label={s.themeLight} title={s.themeLight}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path></svg>
-            </button>
-            <button type="button" data-theme-set="auto" aria-label={s.themeAuto} title={s.themeAuto}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path class="half" d="M12 3.5a8.5 8.5 0 0 1 0 17z"></path></svg>
-            </button>
-            <button type="button" data-theme-set="dark" aria-label={s.themeDark} title={s.themeDark}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"></path></svg>
-            </button>
-          </div>
-          <div class="lc-seg lc-lang" role="group" aria-label="Idioma / Language">
-            {
-              LOCALES.map((l) =>
-                l === lang ? (
-                  <span class="on" aria-current="page">{l.toUpperCase()}</span>
-                ) : (
-                  <a href={href(`${l}/${altPath}`)} hreflang={l} lang={l}>{l.toUpperCase()}</a>
-                ),
-              )
-            }
+          <button type="button" class="lc-iconbtn" popovertarget="lc-prefs" aria-label={s.prefs} title={s.prefs}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+          </button>
+          <div id="lc-prefs" class="lc-prefs" popover aria-label={s.prefs}>
+            <label id="origin-picker" class="lc-prow" title={s.originHint}>
+              <span>{s.originLabel}</span>
+              <select id="origin-select">
+                <option value="">{s.originNone}</option>
+                {PROVIDERS.map((p) => <option value={p}>{PROVIDER_META[p].short}</option>)}
+              </select>
+            </label>
+            <div class="lc-prow">
+              <span>{s.themeGroup}</span>
+              <div class="lc-seg lc-theme" role="group" aria-label={s.themeGroup}>
+                <button type="button" data-theme-set="light" aria-label={s.themeLight} title={s.themeLight}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path></svg>
+                </button>
+                <button type="button" data-theme-set="auto" aria-label={s.themeAuto} title={s.themeAuto}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path class="half" d="M12 3.5a8.5 8.5 0 0 1 0 17z"></path></svg>
+                </button>
+                <button type="button" data-theme-set="dark" aria-label={s.themeDark} title={s.themeDark}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"></path></svg>
+                </button>
+              </div>
+            </div>
+            <div class="lc-prow">
+              <span>{s.langGroup}</span>
+              <div class="lc-seg lc-lang" role="group" aria-label={s.langGroup}>
+                {
+                  LOCALES.map((l) =>
+                    l === lang ? (
+                      <span class="on" aria-current="page">{l.toUpperCase()}</span>
+                    ) : (
+                      <a href={href(`${l}/${altPath}`)} hreflang={l} lang={l}>{l.toUpperCase()}</a>
+                    ),
+                  )
+                }
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </header>
-    <main class="mx-auto max-w-[1180px] px-4 py-10 sm:px-[22px]">
+    <main class="lc-main mx-auto max-w-[1180px] px-4 py-10 sm:px-[22px]">
       <slot />
     </main>
     <footer class="lc-foot">
@@ -146,23 +196,16 @@ const tabs = [
       </div>
     </footer>
     <script>
-      import { applyOrigin, ORIGIN_KEY } from '../lib/origin-client.ts';
+      import { applyOrigin, setOrigin } from '../lib/origin-client.ts';
+      import { trackRoute } from '../lib/route-client.ts';
+
+      trackRoute(location.pathname);
 
       const picker = document.getElementById('origin-picker');
       const select = document.getElementById('origin-select') as HTMLSelectElement | null;
       if (picker && select) {
-        // Ocupa su lugar desde el HTML (visibility, no hidden): mostrarlo no mueve el header (CLS).
-        picker.style.visibility = "";
         select.value = document.documentElement.dataset.origin ?? '';
-        select.addEventListener('change', () => {
-          try {
-            if (select.value) localStorage.setItem(ORIGIN_KEY, select.value);
-            else localStorage.removeItem(ORIGIN_KEY);
-          } catch {
-            /* sin storage: vale para esta página */
-          }
-          applyOrigin(select.value);
-        });
+        select.addEventListener('change', () => setOrigin(select.value));
         applyOrigin(select.value);
       }
 

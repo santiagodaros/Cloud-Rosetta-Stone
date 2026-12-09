@@ -17,7 +17,7 @@ const sw = (base: string) => `'use strict';
 const BASE = ${JSON.stringify(base)};
 const PAGES = 'lc-pages-v1';
 const ASSETS = 'lc-assets-v1';
-const SHELL = [BASE, BASE + 'es/offline/', BASE + 'en/offline/', BASE + 'favicon.svg', BASE + 'manifest.webmanifest'];
+const SHELL = [BASE, BASE + 'es/offline/', BASE + 'en/offline/', BASE + 'favicon.svg?v=2', BASE + 'manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(PAGES).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -38,6 +38,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
+  // Las precargas al pasar el mouse las maneja el navegador (caché de prefetch), no este SW.
+  if ((req.headers.get('Sec-Purpose') || req.headers.get('Purpose') || '').includes('prefetch')) return;
 
   if (isAsset(url)) {
     event.respondWith(

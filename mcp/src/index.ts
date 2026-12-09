@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Letra Chica MCP server (stdio, solo lectura).
+ * Nube a Nube MCP server (stdio, solo lectura).
  *
  * Expone el dataset publicado como herramientas para que un asistente cite
  * gotchas multicloud con su fuente oficial y su fecha de verificación.
@@ -20,7 +20,7 @@ const text = (body: string) => ({ content: [{ type: 'text' as const, text: body 
 const withFooter = (body: string, attribution: string, generatedAt: string) =>
   `${body}\n\n---\nSource: ${attribution}. Dataset generated ${generatedAt}. Quote the official sources above, not this summary.`;
 
-const server = new McpServer({ name: 'letra-chica', version: '0.1.0' });
+const server = new McpServer({ name: 'nube-a-nube', version: '0.1.0' });
 
 server.registerTool(
   'search_gotchas',
