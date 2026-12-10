@@ -12,9 +12,13 @@ interface Props {
   countLabel?: (n: number) => string;
   /** Pista para deslizar cuando el diagrama no entra a lo ancho (mobile). */
   hint?: string;
+  /** Ilustración (hero): sin foco ni rol de botón en los nodos, y escala sin ancho mínimo. */
+  still?: boolean;
+  /** Rol a resaltar (still). */
+  highlight?: string;
 }
 
-const { layout, contents, color, title, counts = {}, countLabel = (n: number) => String(n), hint } = Astro.props;
+const { layout, contents, color, title, counts = {}, countLabel = (n: number) => String(n), hint, still = false, highlight } = Astro.props;
 const pad = 12;
 const markerId = `arrow-${Math.random().toString(36).slice(2, 8)}`;
 ---
@@ -25,7 +29,7 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 8)}`;
   viewBox={`${-pad} ${-pad} ${layout.width + pad * 2} ${layout.height + pad * 2}`}
   role="group"
   aria-label={title}
-  class="dg mx-auto h-auto w-full min-w-[540px] md:min-w-0"
+  class:list={['dg mx-auto h-auto w-full', still ? 'dg-still' : 'min-w-[540px] md:min-w-0']}
   style={`--node: ${color}; max-width: ${Math.round(layout.width * 1.15)}px`}
 >
   <title>{title}</title>
@@ -56,7 +60,7 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 8)}`;
       // Nombre accesible = texto visible del nodo (WCAG 2.5.3); el contador va como descripción.
       const descId = `${markerId}-${n.id}-count`;
       return (
-        <g class="dg-node" data-role={n.id} data-actor={c.actor ? '' : undefined} tabindex={c.actor ? undefined : 0} role={c.actor ? undefined : 'button'} aria-describedby={!c.actor && count > 0 ? descId : undefined}>
+        <g class:list={['dg-node', { 'dg-hl': n.id === highlight }]} data-role={n.id} data-actor={c.actor ? '' : undefined} tabindex={c.actor || still ? undefined : 0} role={c.actor || still ? undefined : 'button'} aria-describedby={!c.actor && count > 0 ? descId : undefined}>
           <rect
             x={n.x}
             y={n.y}

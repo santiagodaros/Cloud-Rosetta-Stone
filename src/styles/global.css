@@ -363,6 +363,17 @@ a.lc-card:hover {
 .dg-node:focus {
   outline: none;
 }
+/* Diagrama como ilustración (hero): sin interacción, con un rol resaltado. */
+.dg-still .dg-node:not([data-actor]) {
+  cursor: default;
+}
+.dg-still .dg-node:not(.dg-hl):not([data-actor]) {
+  opacity: 0.55;
+}
+.dg-hl rect {
+  stroke-width: 3;
+  fill: color-mix(in srgb, var(--node) 9%, var(--c-surface));
+}
 .dg-node:focus-visible rect {
   stroke: var(--c-accent);
   stroke-width: 3;
