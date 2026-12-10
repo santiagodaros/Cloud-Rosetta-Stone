@@ -205,19 +205,13 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
       </ol>
     </nav>
 
-    <div class="home-mq" aria-hidden="true">
-      <div class="home-mqin">
-        {
-          [0, 1].map(() => (
-            <div class="home-mqg">
-              {ribbon.map(([az, aws, gcp]) => (
-                <span class="home-pill"><span class="p-azure" data-p="azure">{az}</span> ≈ <span class="p-aws" data-p="aws">{aws}</span> ≈ <span class="p-gcp" data-p="gcp">{gcp}</span></span>
-              ))}
-            </div>
-          ))
-        }
-      </div>
-    </div>
+    <ul class="home-mq" aria-label={s.dictionary}>
+      {
+        ribbon.slice(0, 6).map(([az, aws, gcp]) => (
+          <li class="home-pill"><span class="p-azure" data-p="azure">{az}</span> ≈ <span class="p-aws" data-p="aws">{aws}</span> ≈ <span class="p-gcp" data-p="gcp">{gcp}</span></li>
+        ))
+      }
+    </ul>
 
     <h2 class="sr-only">{h.today}</h2>
     <div class="home-trio" id="today">
@@ -273,7 +267,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     <div class="mt-10 grid gap-5 md:grid-cols-3">
       {
         h.features.map((f) => (
-          <a class="lc-card home-feat" href={featureHref[f.key]} data-glow>
+          <a class="lc-card home-feat" href={featureHref[f.key]}>
             <span class="home-ico"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={featureIcon[f.key]} /></span>
             <span class="text-2xl font-bold tracking-tight text-fg">{f.title}</span>
             <span class="text-muted">{f.body}</span>
@@ -307,7 +301,6 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
             >
               <span class="flex min-w-0 flex-col gap-1">
                 <span class="flex flex-wrap items-center gap-2">
-                  <span class="home-live" aria-hidden="true"></span>
                   <span class="lc-chip">{h.published}</span>
                   <span class="lc-chip home-trip" hidden>{h.tripTag}</span>
                   {pattern.tags.slice(0, 2).map((tag) => <span class="lc-chip">{tag}</span>)}
@@ -379,7 +372,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     gap: 10px;
     padding: 10px 12px;
     border: 1px solid var(--c-border);
-    border-radius: 14px;
+    border-radius: var(--r-md);
     background: var(--c-surface);
     color: var(--c-text);
     text-decoration: none;
@@ -429,7 +422,6 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   }
   .home-hero {
     --hl1: #2563eb;
-    --hl2: #0ea5e9;
     position: relative;
     isolation: isolate;
     display: flex;
@@ -468,17 +460,14 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   :global(:root[data-origin='azure']) .home-hero {
     --oc: var(--c-azure);
     --hl1: var(--c-azure);
-    --hl2: #0ea5e9;
   }
   :global(:root[data-origin='aws']) .home-hero {
     --oc: var(--c-aws);
     --hl1: var(--c-aws);
-    --hl2: #f59e0b;
   }
   :global(:root[data-origin='gcp']) .home-hero {
     --oc: var(--c-gcp);
     --hl1: var(--c-gcp);
-    --hl2: #22c55e;
   }
   /* CTA en el color de tu nube (texto blanco en claro, oscuro en modo oscuro: ≥ 4.5:1). */
   :global(:root[data-origin]) .home-hero .lc-btn {
@@ -487,7 +476,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     box-shadow: 0 10px 26px -14px var(--oc);
     transition:
       background 0.4s,
-      transform 0.3s cubic-bezier(0.3, 1.4, 0.4, 1),
+      transform 0.3s var(--ease),
       filter 0.2s;
   }
   .home-qt {
@@ -527,7 +516,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     color: var(--c-text);
     background: var(--c-surface);
     border: 1px solid var(--c-border);
-    border-radius: 16px;
+    border-radius: var(--r-md);
     box-shadow: var(--shadow);
   }
   .home-qt-box input:focus-visible {
@@ -550,7 +539,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   .home-qt-out :global(.home-qt-card) {
     margin-top: 4px;
     padding: 18px 20px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--c-surface);
     box-shadow: var(--shadow);
     border: 1px solid var(--c-border);
@@ -637,7 +626,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     animation: plus 1.8s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .home-route a:global(.plus) .home-route-n {
-    animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.4, 1);
+    animation: pop 0.5s var(--ease);
   }
   @keyframes plus {
     0% {
@@ -656,7 +645,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   }
   @keyframes pop {
     50% {
-      transform: scale(1.25);
+      transform: scale(1.12);
     }
   }
   .home-sortnote {
@@ -692,12 +681,12 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     align-content: start;
     gap: 6px;
     padding: 16px 18px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--c-surface);
     box-shadow: var(--shadow);
     color: var(--c-text);
     text-decoration: none;
-    transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.4, 1);
+    transition: transform 0.3s var(--ease);
   }
   .home-rc:hover {
     transform: translateY(-2px);
@@ -760,7 +749,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     color: var(--pc);
     box-shadow: inset 0 0 0 1.5px transparent;
     transition:
-      transform 0.25s cubic-bezier(0.3, 1.5, 0.4, 1),
+      transform 0.25s var(--ease),
       box-shadow 0.2s,
       opacity 0.2s;
   }
@@ -779,11 +768,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     outline-offset: 2px;
   }
   .hw:last-child {
-    background: linear-gradient(90deg, var(--hl1), var(--hl2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    padding-bottom: 0.06em;
+    color: var(--hl1);
   }
   .home-you {
     display: none;
@@ -794,7 +779,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     font-weight: 600;
     color: var(--c-text);
     background: var(--pb);
-    border-radius: 16px;
+    border-radius: var(--r-md);
     padding: 7px 16px;
     max-width: 100%;
     text-align: left;
@@ -824,7 +809,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     max-width: 880px;
     margin: 32px auto 0;
     padding: 20px 24px;
-    border-radius: 22px;
+    border-radius: var(--r-lg);
     background: var(--c-surface);
     box-shadow:
       var(--shadow),
@@ -897,10 +882,11 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     box-shadow: var(--shadow), inset 0 0 0 1.5px var(--pc);
   }
   .home-h1 {
-    font-size: clamp(40px, 7.2vw, 80px);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: clamp(44px, 7.6vw, 86px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    font-weight: 600;
     margin: 18px 0;
     max-width: 15ch;
   }
@@ -925,34 +911,25 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   .home-h2 {
     font-size: clamp(32px, 5vw, 52px);
     line-height: 1.07;
-    letter-spacing: -0.03em;
-    font-weight: 700;
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    font-weight: 600;
     margin: 0 0 12px;
     max-width: 20ch;
   }
+  /* Pares de equivalencias, quietos: la "≈" es justamente lo que el sitio matiza. */
   .home-mq {
-    width: 100%;
-    overflow: hidden;
-    margin-top: 56px;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-  }
-  .home-mqin {
     display: flex;
-    width: max-content;
-    animation: mq 50s linear infinite;
-  }
-  .home-mq:hover .home-mqin {
-    animation-play-state: paused;
-  }
-  .home-mqg {
-    display: flex;
-    gap: 12px;
-    padding-right: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    max-width: 960px;
+    margin: 56px 0 0;
+    padding: 0;
+    list-style: none;
   }
   .home-pill {
-    white-space: nowrap;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--c-muted);
     background: var(--c-surface);
@@ -976,11 +953,6 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   :global(:root[data-origin='gcp']) .home-pill [data-p='gcp'] {
     color: var(--pc);
   }
-  @keyframes mq {
-    to {
-      transform: translateX(-50%);
-    }
-  }
   .home-trio {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -994,7 +966,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     flex-direction: column;
     gap: 10px;
     padding: 24px;
-    border-radius: 22px;
+    border-radius: var(--r-lg);
     text-decoration: none;
   }
   .home-mini:hover,
@@ -1012,14 +984,14 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   .home-ico {
     width: 56px;
     height: 56px;
-    border-radius: 15px;
+    border-radius: var(--r-md);
     background: var(--c-inv-bg);
     color: var(--c-inv-text);
     display: flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 8px;
-    transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.4, 1);
+    transition: transform 0.5s var(--ease);
   }
   .home-feat:hover .home-ico {
     transform: rotate(-6deg) scale(1.08);
@@ -1041,7 +1013,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   }
   .home-list {
     background: var(--c-surface);
-    border-radius: 28px;
+    border-radius: var(--r-lg);
     padding: 8px 28px;
     margin-top: 36px;
     box-shadow: var(--shadow);
@@ -1062,7 +1034,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   .home-rarr {
     display: inline-flex;
     color: var(--c-muted);
-    transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.4, 1);
+    transition: transform 0.35s var(--ease);
   }
   .home-rarr :global(svg) {
     width: 20px;
@@ -1071,25 +1043,6 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   }
   .home-row:hover .home-rarr {
     transform: translateX(5px);
-  }
-  .home-live {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--c-ok);
-    animation: ring 1.8s infinite;
-    flex: none;
-  }
-  @keyframes ring {
-    0% {
-      box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.55);
-    }
-    70% {
-      box-shadow: 0 0 0 8px rgba(48, 209, 88, 0);
-    }
-    100% {
-      box-shadow: 0 0 0 0 rgba(48, 209, 88, 0);
-    }
   }
   @media (max-width: 900px) {
     .home-recent {
@@ -1143,11 +1096,11 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     }
     .home-list {
       padding: 4px 20px;
-      border-radius: 22px;
+      border-radius: var(--r-lg);
     }
     .home-feat {
       padding: 24px;
-      border-radius: 22px;
+      border-radius: var(--r-lg);
     }
   }
 </style>
@@ -1317,12 +1270,4 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     card.querySelector('.today-body')!.textContent = g.body;
     card.querySelector('.today-pattern')!.textContent = g.pattern;
   });
-  // Brillo que sigue al mouse en las tarjetas.
-  document.querySelectorAll<HTMLElement>('.lc-card').forEach((el) =>
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      el.style.setProperty('--my', `${e.clientY - r.top}px`);
-    }),
-  );
 </script>
