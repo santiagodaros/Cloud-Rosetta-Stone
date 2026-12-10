@@ -267,7 +267,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     <div class="mt-10 grid gap-5 md:grid-cols-3">
       {
         h.features.map((f) => (
-          <a class="lc-card home-feat" href={featureHref[f.key]} data-glow>
+          <a class="lc-card home-feat" href={featureHref[f.key]}>
             <span class="home-ico"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={featureIcon[f.key]} /></span>
             <span class="text-2xl font-bold tracking-tight text-fg">{f.title}</span>
             <span class="text-muted">{f.body}</span>
@@ -372,7 +372,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     gap: 10px;
     padding: 10px 12px;
     border: 1px solid var(--c-border);
-    border-radius: 14px;
+    border-radius: var(--r-md);
     background: var(--c-surface);
     color: var(--c-text);
     text-decoration: none;
@@ -516,7 +516,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     color: var(--c-text);
     background: var(--c-surface);
     border: 1px solid var(--c-border);
-    border-radius: 16px;
+    border-radius: var(--r-md);
     box-shadow: var(--shadow);
   }
   .home-qt-box input:focus-visible {
@@ -539,7 +539,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   .home-qt-out :global(.home-qt-card) {
     margin-top: 4px;
     padding: 18px 20px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--c-surface);
     box-shadow: var(--shadow);
     border: 1px solid var(--c-border);
@@ -681,7 +681,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     align-content: start;
     gap: 6px;
     padding: 16px 18px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--c-surface);
     box-shadow: var(--shadow);
     color: var(--c-text);
@@ -779,7 +779,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     font-weight: 600;
     color: var(--c-text);
     background: var(--pb);
-    border-radius: 16px;
+    border-radius: var(--r-md);
     padding: 7px 16px;
     max-width: 100%;
     text-align: left;
@@ -809,7 +809,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     max-width: 880px;
     margin: 32px auto 0;
     padding: 20px 24px;
-    border-radius: 22px;
+    border-radius: var(--r-lg);
     background: var(--c-surface);
     box-shadow:
       var(--shadow),
@@ -966,7 +966,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     flex-direction: column;
     gap: 10px;
     padding: 24px;
-    border-radius: 22px;
+    border-radius: var(--r-lg);
     text-decoration: none;
   }
   .home-mini:hover,
@@ -984,7 +984,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   .home-ico {
     width: 56px;
     height: 56px;
-    border-radius: 15px;
+    border-radius: var(--r-md);
     background: var(--c-inv-bg);
     color: var(--c-inv-text);
     display: flex;
@@ -1013,7 +1013,7 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   }
   .home-list {
     background: var(--c-surface);
-    border-radius: 28px;
+    border-radius: var(--r-lg);
     padding: 8px 28px;
     margin-top: 36px;
     box-shadow: var(--shadow);
@@ -1096,11 +1096,11 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     }
     .home-list {
       padding: 4px 20px;
-      border-radius: 22px;
+      border-radius: var(--r-lg);
     }
     .home-feat {
       padding: 24px;
-      border-radius: 22px;
+      border-radius: var(--r-lg);
     }
   }
 </style>
@@ -1270,12 +1270,4 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     card.querySelector('.today-body')!.textContent = g.body;
     card.querySelector('.today-pattern')!.textContent = g.pattern;
   });
-  // Brillo que sigue al mouse en las tarjetas.
-  document.querySelectorAll<HTMLElement>('.lc-card').forEach((el) =>
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      el.style.setProperty('--my', `${e.clientY - r.top}px`);
-    }),
-  );
 </script>
