@@ -137,9 +137,9 @@
   /* Títulos: serif editorial autoalojada (un solo peso, latin, ~24 KB); el texto sigue con la del sistema. */
   /* Radios con jerarquía: chips e inputs chicos, tarjetas medianas, paneles y popovers grandes.
      Las pastillas (980px) quedan solo para botones, pestañas y segmentados. */
-  --r-sm: 8px;
-  --r-md: 14px;
-  --r-lg: 20px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
   --font-display: 'Newsreader', 'Iowan Old Style', Georgia, serif;
   --font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -362,6 +362,17 @@ a.lc-card:hover {
 }
 .dg-node:focus {
   outline: none;
+}
+/* Diagrama como ilustración (hero): sin interacción, con un rol resaltado. */
+.dg-still .dg-node:not([data-actor]) {
+  cursor: default;
+}
+.dg-still .dg-node:not(.dg-hl):not([data-actor]) {
+  opacity: 0.55;
+}
+.dg-hl rect {
+  stroke-width: 3;
+  fill: color-mix(in srgb, var(--node) 9%, var(--c-surface));
 }
 .dg-node:focus-visible rect {
   stroke: var(--c-accent);

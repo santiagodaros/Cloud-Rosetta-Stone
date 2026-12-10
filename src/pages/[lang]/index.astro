@@ -1,5 +1,7 @@
 ---
 import { BRAND } from '../../lib/brand.ts';
+import Diagram from '../../components/Diagram.astro';
+import { layoutPattern, nodeContents } from '../../lib/diagram.ts';
 import Base from '../../layouts/Base.astro';
 import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../lib/i18n.ts';
 import { adrHref, capabilitiesHref, decideHref, guideHref, href, migrateHref, patternHref, playHref, practiceHref } from '../../lib/paths.ts';
@@ -16,6 +18,32 @@ const lang = Astro.params.lang as Locale;
 const s = ui(lang);
 const h = s.home;
 const pclass = (p: Provider) => `p-${p}`;
+
+// Hero: un diagrama real (ingesta con TTL) con el rol de ciclo de vida resaltado, y la advertencia
+// que ese mismo rol tiene en Azure y en AWS. Es contenido publicado, no una ilustración.
+const FIG_PATTERN = 'object-storage-ttl';
+const FIG_ROLE = 'lifecycle';
+const FIG_PICKS: [Provider, string][] = [
+  ['azure', 'soft-delete-keeps-capacity'],
+  ['aws', 'versioning-delete-marker'],
+];
+const figBundle = publishedPatterns.find((b) => b.pattern.id === FIG_PATTERN)!;
+const figLayout = await layoutPattern(figBundle.pattern, figBundle.implementations, lang, s.gap);
+const figContents = nodeContents(figBundle.pattern, figBundle.implementations.azure, lang, s.gap);
+const figRoleLabel = figContents[FIG_ROLE].role;
+const figView = `${FIG_PICKS[1][0]}-vs-${FIG_PICKS[0][0]}`;
+const figItems = FIG_PICKS.map(([p, id]) => {
+  const e = allGotchas.find((g) => g.pattern.id === FIG_PATTERN && g.provider === p && g.gotcha.id === id)!;
+  return {
+    p,
+    service: nodeContents(figBundle.pattern, figBundle.implementations[p], lang, s.gap)[FIG_ROLE].lines.join(' '),
+    title: t(e.gotcha.title, lang),
+    severity: s.severity[e.gotcha.severity],
+    host: new URL(e.gotcha.sources[0]).hostname.replace(/^www\./, ''),
+    verified: e.gotcha.verified_at,
+    href: `${patternHref(lang, FIG_PATTERN, figView)}#${e.anchor}`,
+  };
+});
 
 // Equivalencias para la cinta: capabilities con servicio en las tres nubes.
 const ribbon = site.capabilities
@@ -143,6 +171,29 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
       <a class="lc-btn" href="#patterns">{h.cta}</a>
       <a class="lc-link" href={capabilitiesHref(lang)}>{h.secondary} <i set:html={chev} /></a>
     </div>
+
+    <figure class="home-fig">
+      <figcaption class="home-fig-cap">
+        <span class="home-fig-k">{h.figEyebrow}</span>
+        <span class="home-fig-t">{t(figBundle.pattern.title, lang)}</span>
+      </figcaption>
+      <div class="home-fig-dg">
+        <Diagram layout={figLayout} contents={figContents} color={PROVIDER_META.azure.color} title={`${t(figBundle.pattern.title, lang)} — ${PROVIDER_META.azure.short}`} still highlight={FIG_ROLE} />
+      </div>
+      <div class="home-fig-side">
+        <p class="home-fig-role">{h.figRole(figRoleLabel)}</p>
+        {
+          figItems.map((it) => (
+            <a class={`home-fig-g ${pclass(it.p)}`} href={it.href}>
+              <span class="home-fig-p"><span class="lc-pdot"></span>{PROVIDER_META[it.p].short} · {it.service}</span>
+              <b>{it.title}</b>
+              <span class="home-fig-m">{it.severity} · {it.host} · {h.figVerified(it.verified)}</span>
+            </a>
+          ))
+        }
+        <a class="lc-link" href={patternHref(lang, FIG_PATTERN, figView)}>{h.figOpen} <i set:html={chev} /></a>
+      </div>
+    </figure>
 
     <section class="home-qt" aria-labelledby="qt-title" data-href={capabilitiesHref(lang)}>
       <label id="qt-title" class="home-qt-h" for="qt-in">{h.qtTitle}</label>
@@ -420,6 +471,91 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  .home-fig {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-areas: 'cap cap' 'dg side';
+    gap: 14px 20px;
+    width: 100%;
+    max-width: 1040px;
+    margin: 48px 0 0;
+    text-align: left;
+  }
+  .home-fig-cap {
+    grid-area: cap;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  .home-fig-k {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-accent);
+  }
+  .home-fig-t {
+    font-size: 14px;
+    color: var(--c-muted);
+  }
+  .home-fig-dg {
+    grid-area: dg;
+    padding: 14px;
+    border-radius: var(--r-md);
+    background: var(--c-surface);
+    box-shadow: var(--shadow);
+  }
+  .home-fig-side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .home-fig-role {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--c-text);
+  }
+  .home-fig-g {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    background: var(--c-surface);
+    box-shadow: var(--shadow), inset 3px 0 0 var(--pc);
+    color: var(--c-text);
+    text-decoration: none;
+    transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
+  }
+  .home-fig-g:hover {
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: var(--lift), inset 3px 0 0 var(--pc);
+  }
+  .home-fig-g b {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .home-fig-p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--pc);
+  }
+  .home-fig-m {
+    font-size: 12px;
+    color: var(--c-muted);
+  }
+  @media (max-width: 760px) {
+    .home-fig {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'cap' 'dg' 'side';
+    }
+  }
   .home-hero {
     --hl1: #2563eb;
     position: relative;
@@ -429,33 +565,6 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     align-items: center;
     text-align: center;
     padding: 56px 0 88px;
-  }
-  /* Halo: tres nubes por defecto; con nube de origen, su color domina (y transiciona). */
-  .home-hero::before,
-  .home-hero::after {
-    content: '';
-    position: absolute;
-    inset: -40px 0 auto;
-    height: 620px;
-    z-index: -1;
-    pointer-events: none;
-    transition: opacity 0.6s ease;
-  }
-  .home-hero::before {
-    background:
-      radial-gradient(34% 46% at 22% 28%, color-mix(in oklab, var(--c-azure) 16%, transparent), transparent 70%),
-      radial-gradient(30% 40% at 50% 8%, color-mix(in oklab, var(--c-aws) 12%, transparent), transparent 70%),
-      radial-gradient(34% 46% at 78% 30%, color-mix(in oklab, var(--c-gcp) 13%, transparent), transparent 70%);
-  }
-  .home-hero::after {
-    opacity: 0;
-    background: radial-gradient(55% 60% at 50% 22%, color-mix(in oklab, var(--oc, transparent) 24%, transparent), transparent 72%);
-  }
-  :global(:root[data-origin]) .home-hero::before {
-    opacity: 0.35;
-  }
-  :global(:root[data-origin]) .home-hero::after {
-    opacity: 1;
   }
   :global(:root[data-origin='azure']) .home-hero {
     --oc: var(--c-azure);
