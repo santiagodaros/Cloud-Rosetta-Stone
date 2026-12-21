@@ -44,7 +44,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@eslint/js": "^9.39.5",
-    "@lhci/cli": "^0.15.1",
+    "@lhci/cli": "^0.18.0",
     "@types/node": "^26.6.12",
     "eslint": "^9.39.5",
     "eslint-plugin-astro": "^1.7.0",
@@ -59,6 +59,10 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "satori>fflate": "0.7.5",
+      "css-what": "^8.1.0"
+    }
   }
 }
