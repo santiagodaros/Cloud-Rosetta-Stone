@@ -11,7 +11,7 @@ export const BRAND = {
   // El repo conserva su nombre original; si se renombra, cambiar acá (GitHub redirige los links viejos).
   repo: 'https://github.com/santiagodaros/Cloud-Rosetta-Stone',
   // URL pública del sitio (Vercel, en la raíz del dominio), sin barra final.
-  site: 'https://cloud-rosetta-stone.vercel.app',
+  site: 'https://nubeanube.vercel.app',
   author: {
     name: 'Santiago Da Ros',
     portfolio: 'https://portfolio-santiagodaros.vercel.app',

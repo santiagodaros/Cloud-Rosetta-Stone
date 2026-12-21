@@ -274,7 +274,7 @@ una feature chica por mes junto con el patrón mensual, en lugar de lanzar todo 
 |---|---|---|
 | Primera corrida de CI en GitHub | Mantenedor | ✅ Verde en PR #1 |
 | Versiones de plugins de tflint | CI / Renovate | ✅ Pasaron en la primera corrida; Renovate las mantiene |
-| Hosting en Vercel | Mantenedor | ✅ Proyecto creado (`cloud-rosetta-stone.vercel.app`). Falta: env `VERCEL_DEEP_CLONE=true` y secret `VERCEL_DEPLOY_HOOK_URL` para el rebuild semanal |
+| Hosting en Vercel | Mantenedor | ✅ Proyecto creado (`nubeanube.vercel.app`). Falta: env `VERCEL_DEEP_CLONE=true` y secret `VERCEL_DEPLOY_HOOK_URL` para el rebuild semanal |
 | Instalar la GitHub App de Renovate | Mantenedor | https://github.com/apps/renovate |
 | Crear labels `freshness`, `good first issue`, `dependencies`, `terraform` | Mantenedor | El workflow de frescura usa `freshness` |
 | Habilitar *private vulnerability reporting* | Mantenedor | Settings → Security (lo referencia SECURITY.md) |

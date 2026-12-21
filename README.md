@@ -8,7 +8,7 @@ _Nube a Nube — the fine print of multicloud. Spanish first, English included._
 [![Código: MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-blue)](LICENSE)
 [![Contenido: CC BY-SA 4.0](https://img.shields.io/badge/contenido-CC%20BY--SA%204.0-lightgrey)](LICENSE-CONTENT.md)
 
-**Sitio:** https://cloud-rosetta-stone.vercel.app/ · **Datos abiertos:** [`/api/v1/patterns.json`](https://cloud-rosetta-stone.vercel.app/api/v1/patterns.json)
+**Sitio:** https://nubeanube.vercel.app/ · **Datos abiertos:** [`/api/v1/patterns.json`](https://nubeanube.vercel.app/api/v1/patterns.json)
 
 Las tablas de equivalencias dicen que S3 "es" Blob Storage. No te dicen que en Azure el prefijo de lifecycle
 incluye el nombre del contenedor, que en GCP soft delete viene activo y te cobra 7 días extra por cada archivo
@@ -17,7 +17,7 @@ efímero, o que un `Deny` por `aws:SourceVpce` te deja afuera de tu propio bucke
 
 ![Comparador: Ingesta privada de objetos con TTL, AWS vs Azure](docs/assets/comparador.png)
 
-Hecho y mantenido por [Santiago Da Ros](https://portfolio-santiagodaros.vercel.app), ingeniero de cloud e infraestructura (Azure). Más en [Acerca](https://cloud-rosetta-stone.vercel.app/es/acerca/).
+Hecho y mantenido por [Santiago Da Ros](https://portfolio-santiagodaros.vercel.app), ingeniero de cloud e infraestructura (Azure). Más en [Acerca](https://nubeanube.vercel.app/es/acerca/).
 
 ## Qué hay
 
