@@ -124,8 +124,8 @@ Verificado el 2026-10-24 con `gh repo view`: `visibility: PRIVATE`. Eso explica 
 El sitio ya es público y el README presenta el proyecto como abierto (código MIT, contenido CC BY-SA), así que lo coherente es publicar el repo. Auditoría previa, hecha el 2026-10-24:
 
 - **Secretos:** ningún patrón de credenciales (AWS, GitHub, Slack, claves privadas, API keys) en los 119 commits del historial, ni archivos de credenciales versionados.
-- **Licencias:** `LICENSE` (MIT) y `LICENSE-CONTENT.md` (CC BY-SA 4.0) ya están. Los 63 archivos de `.claude/skills/` son de terceros (MIT, © 2025 Corey Haines) y no tenían su aviso: se agregó a `NOTICE.md`.
-- **Contenido interno:** no hay datos de clientes, tenants ni cuentas (el repo no tiene `.private-terms`). `.claude/settings.json` nombra plugins de un marketplace privado: es inocuo, pero conviene saberlo.
+- **Licencias:** `LICENSE` (MIT) y `LICENSE-CONTENT.md` (CC BY-SA 4.0) ya están.
+- **Contenido interno:** no hay datos de clientes, tenants ni cuentas (el repo no tiene `.private-terms`). La configuración y las skills de agentes del mantenedor no se versionan.
 
 Qué cambia al publicar: el CI de GitHub vuelve a correr sin costo, se habilitan el reporte privado de vulnerabilidades y la protección de ramas, y los revisores externos pueden ver los issues y abrir PRs. Es reversible (se puede volver a privado), pero los forks y clones que alguien haya hecho mientras fue público quedan.
 

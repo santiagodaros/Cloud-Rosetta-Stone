@@ -18,6 +18,9 @@ crash.log
 .claude/worktrees/
 .dev-flow/
 .claude/settings.local.json
+.claude/settings.json
+.claude/skills/
+skills-lock.json
 CLAUDE.local.md
 .private-terms
 tfplan
@@ -26,6 +29,6 @@ plan.json
 whatif.json
 
 
-# Contexto de marketing para los skills de .claude/skills (posicionamiento, objetivos):
+# Configuración local de agentes y contexto de marketing:
 # vive solo en local, nunca en el repo público.
 .agents/
