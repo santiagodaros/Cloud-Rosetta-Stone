@@ -63,7 +63,7 @@ claude mcp add nube-a-nube -- node "$(pwd)/dist/index.js"
 
 ## Fuente de datos
 
-Por defecto lee `https://cloud-rosetta-stone.vercel.app/api/v1/`. Con `NUBE_A_NUBE_DATA`
+Por defecto lee `https://nubeanube.vercel.app/api/v1/`. Con `NUBE_A_NUBE_DATA`
 podés apuntarlo a otra URL o a una carpeta local. Por ejemplo, para probar contenido propio antes de
 publicarlo:
 

@@ -6,7 +6,7 @@
 ## Contexto
 
 El sitio sigue siendo 100 % estático (Astro SSG). El mantenedor creó el proyecto en Vercel:
-`https://cloud-rosetta-stone.vercel.app/`.
+`https://nubeanube.vercel.app/`.
 
 ## Decisión
 

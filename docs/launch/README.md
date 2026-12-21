@@ -26,7 +26,7 @@ Todo lo necesario para lanzar Nube a Nube. Los textos se pegan tal cual; los lin
 | 9 | (Opcional) Dominio propio: verificar disponibilidad de `letrachica.dev` / `letrachica.cloud`, agregarlo en Vercel → Domains y actualizar `BRAND.site` | Registrar + Vercel → Domains | ☐ |
 | 10 | Revisar que los 10 `good first issue` sigan vigentes | Issues | ☐ |
 
-> El sitio vive en `https://cloud-rosetta-stone.vercel.app/`. Si el nombre viejo molesta en los posts, un
+> El sitio vive en `https://nubeanube.vercel.app/`. Si el nombre viejo molesta en los posts, un
 > dominio propio (paso 9) lo resuelve sin renombrar el repo.
 >
 > El nombre: se descartó "Cloud Rosetta Stone" por colisión con
