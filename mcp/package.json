@@ -19,11 +19,11 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
-    "zod": "^4.6.5"
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.4",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3"
   }
 }
