@@ -1,0 +1,1035 @@
+# Figuras del diccionario y de conceptos. Cada texto resume lo que ya dice, con fuente, el item con el mismo id:
+# si cambia la explicación o la advertencia, revisá su figura.
+concepts:
+  resource-hierarchy:
+    azure:
+    - label: Tenant root group
+      items:
+      - label: Management groups
+        note:
+          es: hasta 6 niveles
+          en: up to 6 levels
+        items:
+        - label: Subscription
+          items:
+          - label: Resource group
+            items:
+            - label:
+                es: Recursos
+                en: Resources
+    aws:
+    - label: Organization (root)
+      items:
+      - label: OUs
+        note:
+          es: anidadas, hasta 5 niveles
+          en: nested, up to 5 levels
+        items:
+        - label:
+            es: Cuenta
+            en: Account
+          note:
+            es: límite de recursos, IAM y facturación
+            en: boundary for resources, IAM and billing
+          items:
+          - label:
+              es: Recursos
+              en: Resources
+    gcp:
+    - label: Organization
+      items:
+      - label: Folders
+        note:
+          es: opcionales, hasta 10 niveles
+          en: optional, up to 10 levels
+        items:
+        - label: Project
+          items:
+          - label:
+              es: Recursos
+              en: Resources
+  billing-boundary:
+    azure:
+    - label: Management group
+      items:
+      - label: Subscription A
+        note:
+          es: factura y límites propios
+          en: own billing and limits
+      - label: Subscription B
+        note:
+          es: factura y límites propios
+          en: own billing and limits
+    aws:
+    - label:
+        es: Cuenta de management
+        en: Management account
+      note:
+        es: factura consolidada
+        en: consolidated bill
+      items:
+      - label:
+          es: Cuenta miembro A
+          en: Member account A
+      - label:
+          es: Cuenta miembro B
+          en: Member account B
+    gcp:
+    - label: Cloud Billing account
+      note:
+        es: objeto aparte de la jerarquía
+        en: separate from the hierarchy
+    - label:
+        es: Proyectos vinculados
+        en: Linked projects
+      via:
+        es: paga
+        en: pays
+      items:
+      - label: Project A
+        note:
+          es: cuotas propias
+          en: own quotas
+      - label: Project B
+        note:
+          es: cuotas propias
+          en: own quotas
+  workforce-identity:
+    azure:
+    - label:
+        es: Un tenant de Entra ID
+        en: One Entra ID tenant
+      note:
+        es: un solo directorio
+        en: a single directory
+    - label:
+        es: Management groups, suscripciones y recursos
+        en: Management groups, subscriptions and resources
+      via:
+        es: roles
+        en: roles
+    aws:
+    - label: IAM Identity Center
+    - label:
+        es: Cuentas
+        en: Accounts
+      via: permission sets
+      items:
+      - label:
+          es: Cuenta A
+          en: Account A
+        note:
+          es: IAM propio
+          en: its own IAM
+      - label:
+          es: Cuenta B
+          en: Account B
+        note:
+          es: IAM propio
+          en: its own IAM
+    gcp:
+    - label: Cloud Identity / Workspace
+    - label: Organization
+      via:
+        es: vinculada a
+        en: linked to
+    - label:
+        es: Carpetas, proyectos y recursos
+        en: Folders, projects and resources
+      via:
+        es: roles de IAM
+        en: IAM roles
+  network-scope:
+    azure:
+    - label:
+        es: Región
+        en: Region
+      items:
+      - label: VNet
+        note:
+          es: regional
+          en: regional
+        items:
+        - label: Subnet
+          note:
+            es: abarca todas las zonas
+            en: spans all zones
+    aws:
+    - label:
+        es: Región
+        en: Region
+      items:
+      - label: VPC
+        note:
+          es: regional
+          en: regional
+        items:
+        - label: AZ a
+          items:
+          - label: Subnet
+        - label: AZ b
+          items:
+          - label: Subnet
+    gcp:
+    - label: VPC
+      note:
+        es: global, con sus rutas y firewall
+        en: global, with its routes and firewall
+      items:
+      - label:
+          es: Región 1
+          en: Region 1
+        items:
+        - label: Subnet
+      - label:
+          es: Región 2
+          en: Region 2
+        items:
+        - label: Subnet
+  availability-zones:
+    azure:
+    - label:
+        es: Zona lógica 1, 2, 3
+        en: Logical zone 1, 2, 3
+      note:
+        es: lo que ves
+        en: what you see
+    - label:
+        es: Zona física
+        en: Physical zone
+      via:
+        es: mapeo distinto por suscripción
+        en: mapping differs per subscription
+    aws:
+    - label:
+        es: Nombre de AZ (us-east-1a)
+        en: AZ name (us-east-1a)
+      note:
+        es: lo que ves
+        en: what you see
+    - label: AZ ID (use1-az1)
+      note:
+        es: misma zona física en todas las cuentas
+        en: same physical zone in every account
+      via:
+        es: en cuentas viejas puede variar
+        en: may differ in older accounts
+    gcp:
+    - label:
+        es: Zona (us-central1-a)
+        en: Zone (us-central1-a)
+      note:
+        es: región + letra
+        en: region + letter
+    - label:
+        es: Recursos físicos
+        en: Physical resources
+      via:
+        es: abstracción lógica; sin mapeo documentado
+        en: logical abstraction; no documented mapping
+  resource-identifiers:
+    azure:
+    - label: Resource ID
+      note:
+        es: ruta jerárquica
+        en: hierarchical path
+      items:
+      - label: /subscriptions/{id}
+      - label: /resourceGroups/{rg}
+      - label: /providers/{namespace}
+      - label:
+          es: /{tipo}/{nombre}
+          en: /{type}/{name}
+    aws:
+    - label: ARN
+      note:
+        es: algunos servicios omiten región o cuenta
+        en: some services omit region or account
+      items:
+      - label: arn
+      - label: partition
+      - label:
+          es: servicio
+          en: service
+      - label:
+          es: región
+          en: region
+      - label:
+          es: cuenta
+          en: account
+      - label:
+          es: recurso
+          en: resource
+    gcp:
+    - label: Full resource name
+      items:
+      - label:
+          es: //servicio.googleapis.com
+          en: //service.googleapis.com
+      - label:
+          es: /projects/{proyecto}
+          en: /projects/{project}
+      - label: /…
+  tags-and-labels:
+    azure:
+    - label: Resource group
+      note:
+        es: con sus tags
+        en: with its tags
+    - label:
+        es: Recurso
+        en: Resource
+      via:
+        es: no se heredan (salvo policy "Inherit a tag")
+        en: not inherited (unless "Inherit a tag" policy)
+    aws:
+    - label: Tag policies
+      note:
+        es: en la organización
+        en: in the organization
+    - label:
+        es: Recursos
+        en: Resources
+      note:
+        es: sin herencia general de tags
+        en: no general tag inheritance
+      via:
+        es: estandarizan claves y valores
+        en: standardize keys and values
+    gcp:
+    - label: Tags
+      note:
+        es: en la jerarquía; sirven para IAM y org policies
+        en: in the hierarchy; usable in IAM and org policies
+    - label:
+        es: Recurso
+        en: Resource
+      via:
+        es: se heredan hacia abajo
+        en: inherited downward
+      items:
+      - label: Labels
+        note:
+          es: sin herencia
+          en: not inherited
+capabilities:
+  message-queue:
+    azure:
+    - label:
+        es: Productor
+        en: Producer
+    - label:
+        es: Cola de Service Bus
+        en: Service Bus queue
+    - label:
+        es: Consumidor idempotente
+        en: Idempotent consumer
+      via: peek-lock · at-least-once
+    aws:
+    - label:
+        es: Productor
+        en: Producer
+    - label:
+        es: Cola SQS
+        en: SQS queue
+    - label:
+        es: Consumidor idempotente
+        en: Idempotent consumer
+      via: visibility timeout · at-least-once
+    gcp:
+    - label:
+        es: Productor
+        en: Producer
+    - label: Topic
+    - label:
+        es: Suscripción pull
+        en: Pull subscription
+    - label:
+        es: Consumidor idempotente
+        en: Idempotent consumer
+      via: ack deadline · at-least-once
+  dead-letter-queue:
+    azure:
+    - label:
+        es: Cola de Service Bus
+        en: Service Bus queue
+      items:
+      - label: $DeadLetterQueue
+        note:
+          es: subcola automática
+          en: automatic subqueue
+    aws:
+    - label:
+        es: Cola SQS
+        en: SQS queue
+    - label:
+        es: Otra cola SQS (DLQ)
+        en: Another SQS queue (DLQ)
+      via:
+        es: redrive policy, tras N entregas
+        en: redrive policy, after N receives
+    gcp:
+    - label:
+        es: Suscripción
+        en: Subscription
+    - label: Dead-letter topic
+      via:
+        es: tras N entregas
+        en: after N deliveries
+    - label:
+        es: Su propia suscripción
+        en: Its own subscription
+      note:
+        es: sin ella, los mensajes se pierden
+        en: without it, messages are lost
+      via:
+        es: obligatoria
+        en: required
+  container-platform:
+    azure:
+    - label: Environment
+      note:
+        es: frontera de red y de logs
+        en: network and logging boundary
+      items:
+      - label:
+          es: Ingress HTTP
+          en: HTTP ingress
+        note:
+          es: incluido
+          en: built in
+      - label: Container App
+        note:
+          es: escala a cero
+          en: scales to zero
+    aws:
+    - label: ALB
+      note:
+        es: aparte, con costo fijo
+        en: separate, with a fixed cost
+    - label: ECS Fargate
+      note:
+        es: escala con Application Auto Scaling
+        en: scales with Application Auto Scaling
+      via:
+        es: ingress
+        en: ingress
+    gcp:
+    - label: Cloud Run
+      items:
+      - label:
+          es: Ingress HTTP
+          en: HTTP ingress
+        note:
+          es: incluido
+          en: built in
+      - label:
+          es: Servicio
+          en: Service
+        note:
+          es: escala a cero
+          en: scales to zero
+  internal-http-ingress:
+    azure:
+    - label:
+        es: Red privada
+        en: Private network
+    - label:
+        es: ACA interno o Application Gateway privado
+        en: Internal ACA or private Application Gateway
+      via:
+        es: la red es la frontera
+        en: the network is the boundary
+    aws:
+    - label:
+        es: Red privada
+        en: Private network
+    - label:
+        es: ALB interno
+        en: Internal ALB
+      via:
+        es: la red es la frontera
+        en: the network is the boundary
+    gcp:
+    - label:
+        es: Request
+        en: Request
+    - label: ingress "internal"
+      note:
+        es: 'control 1: origen de red'
+        en: 'check 1: network origin'
+    - label: IAM roles/run.invoker
+      note:
+        es: 'control 2: en cada request, por default'
+        en: 'check 2: on every request, by default'
+      via:
+        es: y además
+        en: and also
+    - label: Cloud Run
+  nat-egress:
+    azure:
+    - label: Subnet
+    - label: NAT Gateway
+      via:
+        es: asociado a la subnet, sin rutas
+        en: attached to the subnet, no routes
+    - label: Internet
+    aws:
+    - label:
+        es: Subnet privada
+        en: Private subnet
+    - label: NAT gateway
+      note:
+        es: vive en una subnet pública
+        en: lives in a public subnet
+      via:
+        es: ruta en la route table
+        en: route in the route table
+    - label: Internet
+    gcp:
+    - label: VPC
+    - label: Cloud NAT
+      note:
+        es: sin VMs proxy ni appliances
+        en: no proxy VMs or appliances
+      via:
+        es: configurado sobre un Cloud Router
+        en: configured on a Cloud Router
+    - label: Internet
+  workload-identity:
+    azure:
+    - label: Managed Identity
+      note:
+        es: la identidad
+        en: the identity
+    - label:
+        es: Recurso
+        en: Resource
+      via:
+        es: role assignment sobre un scope (objeto aparte)
+        en: role assignment on a scope (separate object)
+    aws:
+    - label: IAM Role
+      items:
+      - label: Trust policy
+        note:
+          es: quién lo asume
+          en: who assumes it
+      - label: Policies
+        note:
+          es: permisos
+          en: permissions
+    - label:
+        es: Recurso
+        en: Resource
+      via:
+        es: todo junto en el rol
+        en: all in the role
+    gcp:
+    - label: Service Account
+      note:
+        es: la identidad
+        en: the identity
+    - label:
+        es: Recurso
+        en: Resource
+      via:
+        es: binding IAM sobre el recurso
+        en: IAM binding on the resource
+  secrets-store:
+    azure:
+    - label: Key Vault
+      note:
+        es: un solo servicio
+        en: one service
+      items:
+      - label:
+          es: Secretos
+          en: Secrets
+      - label:
+          es: Claves
+          en: Keys
+      - label:
+          es: Certificados
+          en: Certificates
+    aws:
+    - label:
+        es: Tres servicios
+        en: Three services
+      items:
+      - label: Secrets Manager
+        note:
+          es: secretos
+          en: secrets
+      - label: KMS
+        note:
+          es: claves
+          en: keys
+      - label: ACM
+        note:
+          es: certificados
+          en: certificates
+    gcp:
+    - label:
+        es: Tres servicios
+        en: Three services
+      items:
+      - label: Secret Manager
+        note:
+          es: secretos
+          en: secrets
+      - label: Cloud KMS
+        note:
+          es: claves
+          en: keys
+      - label: Certificate Manager
+        note:
+          es: certificados
+          en: certificates
+  managed-kubernetes:
+    azure:
+    - label:
+        es: Token del service account del pod
+        en: Pod service account token
+    - label:
+        es: Identidad de nube
+        en: Cloud identity
+      via: Entra Workload ID (OIDC)
+    aws:
+    - label:
+        es: Token del service account del pod
+        en: Pod service account token
+    - label:
+        es: Identidad de nube
+        en: Cloud identity
+      via: Pod Identity / IRSA
+    gcp:
+    - label:
+        es: Token del service account del pod
+        en: Pod service account token
+    - label:
+        es: Identidad de nube
+        en: Cloud identity
+      via: Workload Identity Federation for GKE
+  governance-guardrails:
+    azure:
+    - label: Azure Policy
+    - label:
+        es: Configuración del recurso
+        en: Resource configuration
+      note:
+        es: audita, deniega o remedia
+        en: audits, denies or remediates
+      via:
+        es: evalúa
+        en: evaluates
+    aws:
+    - label: SCP
+    - label:
+        es: Acciones de API de los principals
+        en: API actions of principals
+      note:
+        es: 'no mira la configuración: eso es AWS Config'
+        en: 'does not look at configuration: that is AWS Config'
+      via:
+        es: limita
+        en: limits
+    gcp:
+    - label: Organization Policy
+    - label:
+        es: Configuración
+        en: Configuration
+      note:
+        es: sin remediación automática
+        en: no automatic remediation
+      via:
+        es: restringe con constraints
+        en: restricts with constraints
+  private-service-access:
+    azure:
+    - label:
+        es: Acceso privado a un servicio PaaS
+        en: Private access to a PaaS service
+      items:
+      - label: Private Endpoint
+        note:
+          es: IP privada en tu VNet; por hora + GB; requiere zona DNS privada
+          en: private IP in your VNet; hourly + GB; needs a private DNS zone
+      - label: Service Endpoint
+        note:
+          es: 'gratis, pero sin IP privada: filtra por subnet'
+          en: 'free, but no private IP: filters by subnet'
+    aws:
+    - label:
+        es: Acceso privado a un servicio PaaS
+        en: Private access to a PaaS service
+      items:
+      - label: Interface Endpoint
+        note:
+          es: ENI con IP privada; por hora por AZ + GB
+          en: ENI with a private IP; hourly per AZ + GB
+      - label: Gateway Endpoint
+        note:
+          es: 'gratis, ruta en la tabla: solo S3 y DynamoDB'
+          en: 'free, a route table entry: S3 and DynamoDB only'
+    gcp:
+    - label:
+        es: Acceso privado a un servicio PaaS
+        en: Private access to a PaaS service
+      items:
+      - label: Private Service Connect
+        note:
+          es: equivalente conceptual de Private Endpoint
+          en: conceptual equivalent of Private Endpoint
+      - label: Private Google Access
+        note:
+          es: 'gratis, flag por subnet: VMs sin IP pública'
+          en: 'free, per-subnet flag: VMs without public IP'
+  dns-forwarding:
+    azure:
+    - label: On-premises
+    - label:
+        es: Endpoint de entrada/salida
+        en: Inbound/outbound endpoint
+      note:
+        es: IPs en subnets, pago por hora
+        en: IPs in subnets, billed hourly
+      via: DNS
+    - label:
+        es: Zonas privadas
+        en: Private zones
+      via:
+        es: resuelve
+        en: resolves
+    aws:
+    - label: On-premises
+    - label:
+        es: Endpoint de entrada/salida
+        en: Inbound/outbound endpoint
+      note:
+        es: IPs en subnets, pago por hora
+        en: IPs in subnets, billed hourly
+      via: DNS
+    - label:
+        es: Zonas privadas
+        en: Private zones
+      via:
+        es: resuelve
+        en: resolves
+    gcp:
+    - label: On-premises
+    - label: Inbound server policy
+      note:
+        es: una IP de cada subnet, sin endpoints
+        en: an IP from each subnet, no endpoints
+      via: DNS
+    - label:
+        es: Zonas privadas
+        en: Private zones
+      via:
+        es: resuelve
+        en: resolves
+  private-dns:
+    azure:
+    - label: On-premises
+    - label: Private Resolver
+      note:
+        es: componente aparte
+        en: separate component
+      via: DNS
+    - label:
+        es: Zona privada
+        en: Private zone
+      via:
+        es: resuelve
+        en: resolves
+    aws:
+    - label: On-premises
+    - label: Resolver endpoints
+      note:
+        es: componente aparte
+        en: separate component
+      via: DNS
+    - label:
+        es: Zona privada
+        en: Private zone
+      via:
+        es: resuelve
+        en: resolves
+    gcp:
+    - label: On-premises
+    - label: Inbound server policy
+      note:
+        es: componente aparte
+        en: separate component
+      via: DNS
+    - label:
+        es: Zona privada
+        en: Private zone
+      via:
+        es: resuelve
+        en: resolves
+  egress-fqdn-filtering:
+    azure:
+    - label:
+        es: Workload
+        en: Workload
+    - label: Azure Firewall
+      items:
+      - label:
+          es: Reglas de aplicación
+          en: Application rules
+        note: SNI / Host
+      - label:
+          es: FQDN en reglas de red
+          en: FQDN in network rules
+        note:
+          es: resuelve a IPs por DNS
+          en: resolved to IPs via DNS
+    - label: Internet
+    aws:
+    - label:
+        es: Workload
+        en: Workload
+    - label: Network Firewall
+      items:
+      - label:
+          es: Lista de dominios
+          en: Domain list
+        note: TLS_SNI / HTTP_HOST
+    - label: Internet
+    gcp:
+    - label:
+        es: Workload
+        en: Workload
+    - label: Cloud NGFW
+      items:
+      - label: FQDN objects
+        note:
+          es: resuelve a IPs por DNS
+          en: resolved to IPs via DNS
+    - label: Internet
+  network-filtering:
+    azure:
+    - label: NSG
+      note:
+        es: allow y deny con prioridad
+        en: allow and deny with priority
+      items:
+      - label:
+          es: en la subnet
+          en: on the subnet
+      - label:
+          es: o en la NIC
+          en: or on the NIC
+    aws:
+    - label:
+        es: Dos capas
+        en: Two layers
+      items:
+      - label: Security Group
+        note:
+          es: solo allow, stateful, en interfaces
+          en: allow only, stateful, on interfaces
+      - label: NACL
+        note:
+          es: deny explícito, stateless, por subnet
+          en: explicit deny, stateless, per subnet
+    gcp:
+    - label:
+        es: Reglas de la VPC
+        en: VPC rules
+      items:
+      - label: network tags
+      - label: service accounts
+  managed-firewall:
+    azure:
+    - label: VNet
+      items:
+      - label:
+          es: Subnet dedicada
+          en: Dedicated subnet
+        items:
+        - label: Azure Firewall
+    aws:
+    - label:
+        es: Tráfico
+        en: Traffic
+    - label:
+        es: Endpoints en subnets de la VPC
+        en: Endpoints in VPC subnets
+      note: Network Firewall
+      via: route tables
+    gcp:
+    - label:
+        es: Tráfico
+        en: Traffic
+    - label:
+        es: Firewall endpoint zonal
+        en: Zonal firewall endpoint
+      note:
+        es: inspección de capa 7
+        en: layer 7 inspection
+      via:
+        es: regla de la política, transparente
+        en: policy rule, transparent
+  object-storage:
+    azure:
+    - label: Storage Account
+      note:
+        es: red, cifrado y autenticación
+        en: network, encryption and auth
+      items:
+      - label: Container
+      - label: Container
+    aws:
+    - label: Bucket S3
+      note:
+        es: red, cifrado y autenticación propios
+        en: its own network, encryption and auth
+    gcp:
+    - label: Bucket
+      note:
+        es: red, cifrado y autenticación propios
+        en: its own network, encryption and auth
+  external-identity-federation:
+    azure:
+    - label:
+        es: Token OIDC externo
+        en: External OIDC token
+    - label: Federated credential
+      note:
+        es: issuer + subject exactos, máx. 20
+        en: exact issuer + subject, max 20
+      via:
+        es: coincide
+        en: matches
+    - label:
+        es: Managed identity o app
+        en: Managed identity or app
+    aws:
+    - label:
+        es: Token OIDC externo
+        en: External OIDC token
+    - label: Trust policy
+      note: StringEquals / StringLike
+      via:
+        es: evalúa condiciones
+        en: evaluates conditions
+    - label: IAM Role
+    gcp:
+    - label:
+        es: Token OIDC externo
+        en: External OIDC token
+    - label: attribute_condition (CEL)
+      via:
+        es: evalúa
+        en: evaluates
+    - label:
+        es: Bindings IAM sobre atributos
+        en: IAM bindings on attributes
+  access-control:
+    azure:
+    - label: Management group
+      items:
+      - label: Subscription
+        items:
+        - label: Resource group
+          note:
+            es: el rol se hereda hacia abajo
+            en: the role is inherited downward
+    aws:
+    - label: Request
+    - label:
+        es: Policies de identidad y de recurso
+        en: Identity and resource policies
+      note:
+        es: un deny explícito siempre gana
+        en: an explicit deny always wins
+      via:
+        es: se evalúan
+        en: are evaluated
+    gcp:
+    - label:
+        es: Organización
+        en: Organization
+      items:
+      - label:
+          es: Carpeta
+          en: Folder
+        items:
+        - label:
+            es: Proyecto
+            en: Project
+          note:
+            es: el rol se hereda hacia abajo
+            en: the role is inherited downward
+  key-management:
+    azure:
+    - label:
+        es: Principal
+        en: Principal
+    - label:
+        es: Clave
+        en: Key
+      via: RBAC
+    aws:
+    - label:
+        es: Principal
+        en: Principal
+      note:
+        es: con permiso IAM
+        en: with IAM permission
+    - label: Key policy (KMS)
+      note:
+        es: define primero el acceso
+        en: defines access first
+      via:
+        es: además
+        en: also
+    - label:
+        es: Clave
+        en: Key
+      via:
+        es: permite
+        en: allows
+    gcp:
+    - label:
+        es: Principal
+        en: Principal
+    - label:
+        es: Clave
+        en: Key
+      via: IAM
+  cdn-edge:
+    azure:
+    - label:
+        es: Usuario
+        en: User
+    - label: Front Door
+      note:
+        es: es el punto de entrada
+        en: is the entry point
+    - label: Origin
+    aws:
+    - label:
+        es: Usuario
+        en: User
+    - label: CloudFront
+      note:
+        es: es el punto de entrada
+        en: is the entry point
+    - label: Origin
+    gcp:
+    - label:
+        es: Usuario
+        en: User
+    - label:
+        es: Application Load Balancer externo global
+        en: Global external Application Load Balancer
+      items:
+      - label: Cloud CDN
+        note:
+          es: se habilita acá
+          en: enabled here
+    - label: Origin

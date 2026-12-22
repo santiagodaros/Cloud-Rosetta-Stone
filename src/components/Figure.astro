@@ -1,0 +1,34 @@
+---
+import type { FigNode } from '../lib/figures.ts';
+import { t, type Locale } from '../lib/i18n.ts';
+
+interface Props {
+  nodes: FigNode[];
+  lang: Locale;
+  /** Color de la nube. */
+  color: string;
+  /** Sin flechas: los nodos son hermanos dentro de una caja. */
+  inside?: boolean;
+}
+
+const { nodes, lang, color, inside = false } = Astro.props;
+---
+
+<ol class:list={['fg', { 'fg-in': inside }]} style={`--fg: ${color}`}>
+  {
+    nodes.map((n, i) => (
+      <li>
+        {!inside && i > 0 && (
+          <span class="fg-arrow">
+            <span aria-hidden="true">↓</span> {n.via && t(n.via, lang)}
+          </span>
+        )}
+        <div class="fg-box">
+          <span class="fg-label">{t(n.label, lang)}</span>
+          {n.note && <span class="fg-note">{t(n.note, lang)}</span>}
+          {n.items && <Astro.self nodes={n.items} lang={lang} color={color} inside />}
+        </div>
+      </li>
+    ))
+  }
+</ol>

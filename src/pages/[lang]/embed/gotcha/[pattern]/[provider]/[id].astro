@@ -28,7 +28,7 @@ const host = (u: string) => new URL(u).hostname.replace(/^www\./, '');
     <span class="text-muted">{t(pattern.title, lang)}</span>
   </p>
   <h1 class="mb-1.5 text-base leading-snug font-semibold">{t(g.title, lang)}</h1>
-  <p class="text-sm leading-relaxed text-muted">{t(g.body, lang)}</p>
+  <p class="text-sm leading-relaxed text-muted [overflow-wrap:anywhere]">{t(g.body, lang)}</p>
   <p class="mt-2 flex flex-wrap gap-x-3 text-xs">
     {g.sources.map((u) => <a class="inline-flex min-h-6 items-center" href={u} rel="noopener">↗ {host(u)}</a>)}
     <span class="inline-flex min-h-6 items-center text-muted">{s.mdVerified} {g.verified_at}</span>

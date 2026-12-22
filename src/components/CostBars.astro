@@ -1,0 +1,39 @@
+---
+/** Piso mensual sin tráfico de cada nube, en barras. Mismos datos que PriceFloor. */
+import { PROVIDER_META, ui, type Locale } from '../lib/i18n.ts';
+import { formatUsd, patternFloor } from '../lib/pricing.ts';
+import type { Provider } from '../lib/schema.ts';
+import { site } from '../lib/site.ts';
+
+interface Props {
+  pattern: string;
+  providers: readonly Provider[];
+  lang: Locale;
+}
+const { pattern, providers, lang } = Astro.props;
+const s = ui(lang);
+const rows = providers.flatMap((p) => {
+  const floor = patternFloor(pattern, p, site.pricing, site.prices);
+  return floor ? [{ p, floor, total: floor.lines.length ? floor.total : 0 }] : [];
+});
+const max = Math.max(...rows.map((r) => r.total), 0);
+---
+
+{
+  rows.length > 1 && (
+    <figure class="cb" data-pagefind-ignore>
+      <figcaption>{s.costBars}</figcaption>
+      <ul>
+        {rows.map((r) => (
+          <li style={`--cb: ${PROVIDER_META[r.p].color}`}>
+            <span class="cb-p">{PROVIDER_META[r.p].short}</span>
+            <span class="cb-track">
+              <span class="cb-bar" style={`width: ${max > 0 && r.total > 0 ? Math.max((r.total / max) * 100, 1) : 0}%`} />
+            </span>
+            <span class="cb-v">{`${r.floor.complete ? '' : '≥ '}${formatUsd(r.total, lang)}`}</span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  )
+}

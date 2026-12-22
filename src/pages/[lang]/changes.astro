@@ -12,8 +12,14 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const s = ui(lang);
-const events = changelog();
-const published = new Set(publishedPatterns.map((b) => b.pattern.id));
+// Solo patrones publicados: los borradores no se anuncian.
+const published = new Map(publishedPatterns.map((b) => [b.pattern.id, b]));
+const events = changelog().filter((e) => published.has(e.pattern));
+const exists = (e: ChangeEvent) => Boolean(published.get(e.pattern)?.implementations[e.provider]?.gotchas.some((g) => g.id === e.id));
+// Resumen en barras: cuántos cambios hubo de cada tipo.
+const totals = (['added', 'updated', 'reverified', 'removed'] as const).map((kind) => ({ kind, n: events.filter((e) => e.kind === kind).length })).filter((x) => x.n > 0);
+const most = Math.max(...totals.map((x) => x.n), 1);
+const RECENT = 3;
 
 // Agrupado por commit (cada commit es un cambio con un motivo).
 const groups: { commit: string; date: string; subject: string; events: ChangeEvent[] }[] = [];
@@ -32,14 +38,28 @@ const kindClass = { added: 'text-ok', updated: 'text-warn', reverified: 'text-mu
 
   {events.length === 0 && <p class="text-muted">{s.changesEmpty}</p>}
 
+  {totals.length > 0 && (
+    <figure class="cb max-w-3xl">
+      <ul>
+        {totals.map((x) => (
+          <li class="cb-wide" style="--cb: var(--c-accent)">
+            <span class:list={['text-xs font-semibold', kindClass[x.kind]]}>{s.changeKind[x.kind]}</span>
+            <span class="cb-track"><span class="cb-bar" style={`width: ${(x.n / most) * 100}%`} /></span>
+            <span class="cb-v">{x.n}</span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  )}
+
   <div class="flex max-w-3xl flex-col gap-8">
     {
-      groups.map((grp) => (
-        <section>
-          <h2 class="mb-1 text-sm font-semibold">
+      groups.map((grp, i) => (
+        <details class="ch-group" open={i < RECENT}>
+          <summary class="mb-1 cursor-pointer text-sm font-semibold">
             <time datetime={grp.date}>{grp.date}</time>
-            <span class="font-normal text-muted"> · {grp.subject}</span>
-          </h2>
+            <span class="font-normal text-muted"> · {grp.subject} ({grp.events.length})</span>
+          </summary>
           <p class="mb-3 text-xs text-muted">
             {s.changeCommit} <a class="font-mono" href={`${BRAND.repo}/commit/${grp.commit}`}>{grp.commit}</a>
           </p>
@@ -48,7 +68,7 @@ const kindClass = { added: 'text-ok', updated: 'text-warn', reverified: 'text-mu
               <li id={`${e.commit}-${e.pattern}-${e.provider}-${e.id}`} class="rounded-lg border border-line bg-surface p-3 text-sm">
                 <span class:list={['mr-2 text-xs font-semibold', kindClass[e.kind]]}>{s.changeKind[e.kind]}</span>
                 <span class="mr-1 text-xs font-bold" style={`color: ${PROVIDER_META[e.provider].color}`}>{PROVIDER_META[e.provider].short}</span>
-                {e.kind !== 'removed' && published.has(e.pattern) ? (
+                {exists(e) ? (
                   <a href={`${patternHref(lang, e.pattern, 'all')}#${e.provider}-${e.id}`}>{t(e.title, lang)}</a>
                 ) : (
                   <span>{t(e.title, lang)}</span>
@@ -67,8 +87,21 @@ const kindClass = { added: 'text-ok', updated: 'text-warn', reverified: 'text-mu
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ))
     }
   </div>
 </Base>
+
+<script>
+  const open = () => {
+    const el = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    const group = el?.closest('details');
+    if (group && !group.open) {
+      group.open = true;
+      el!.scrollIntoView();
+    }
+  };
+  open();
+  addEventListener('hashchange', open);
+</script>

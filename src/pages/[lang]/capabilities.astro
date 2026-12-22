@@ -1,4 +1,6 @@
 ---
+import Figure from '../../components/Figure.astro';
+import { loadFigures } from '../../lib/figures.ts';
 import { BRAND } from '../../lib/brand.ts';
 import Base from '../../layouts/Base.astro';
 import DictionaryTabs from '../../components/DictionaryTabs.astro';
@@ -12,6 +14,7 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const s = ui(lang);
+const figures = loadFigures().capabilities;
 const caps = [...site.capabilities].sort((a, b) => a.category.localeCompare(b.category) || t(a.name, lang).localeCompare(t(b.name, lang)));
 const cats = [...new Set(caps.map((c) => c.category))].map((c) => ({ id: c, n: caps.filter((x) => x.category === c).length }));
 const searchText = (cap: (typeof caps)[number]) =>
@@ -78,6 +81,16 @@ const searchText = (cap: (typeof caps)[number]) =>
               );
             })}
           </div>
+          {figures[cap.id] && (
+            <div class="dx-fig swipe3 grid gap-px border-t border-line bg-line md:grid-cols-3">
+              {PROVIDERS.map((p) => (
+                <div class="bg-surface p-4">
+                  <p class="mb-2 text-xs font-bold uppercase md:sr-only" style={`color: ${PROVIDER_META[p].color}`}>{PROVIDER_META[p].short}</p>
+                  <Figure nodes={figures[cap.id]![p]} lang={lang} color={PROVIDER_META[p].color} />
+                </div>
+              ))}
+            </div>
+          )}
           {cap.caveats.length > 0 && (
             <div class="dx-cav border-t border-line p-4 text-sm">
               <p class="mb-1 text-xs font-semibold tracking-wide text-warn uppercase">⚠ {s.caveats}</p>
@@ -132,6 +145,7 @@ const searchText = (cap: (typeof caps)[number]) =>
 </script>
 
 <style>
+  .dx-compacted .dx-fig { display: none; }
   .dx-bar {
     position: sticky;
     top: var(--dx-top, 70px);
