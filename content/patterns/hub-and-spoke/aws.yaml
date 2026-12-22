@@ -5,8 +5,8 @@ bindings:
     config: { es: "Un attachment por spoke y uno para la VPC de inspección, con una subnet por AZ", en: "One attachment per spoke and one for the inspection VPC, with one subnet per AZ" }
     from:
       azure:
-        es: "El Transit Gateway rutea entre attachments: con las route tables por defecto todos los spokes se ven entre sí, sin UDR. La inspección hay que forzarla con route tables propias."
-        en: "The Transit Gateway routes between attachments: with the default route tables all spokes see each other, with no UDRs. Inspection has to be forced with route tables of your own."
+        es: "El Transit Gateway rutea entre attachments: con las route tables por defecto todos los spokes se ven entre sí (cada VPC solo necesita en su route table una ruta hacia el TGW). La inspección hay que forzarla con route tables propias."
+        en: "The Transit Gateway routes between attachments: with the default route tables all spokes see each other (each VPC only needs a route to the TGW in its route table). Inspection has to be forced with route tables of your own."
   routing:
     service: { es: "Route tables del Transit Gateway", en: "Transit Gateway route tables" }
     config: { es: "Route tables propias: spokes con 0.0.0.0/0 estático hacia el attachment de inspección; el attachment de inspección con las rutas propagadas de los spokes", en: "Route tables of your own: spokes with a static 0.0.0.0/0 to the inspection attachment; the inspection attachment with the spokes' propagated routes" }
@@ -73,23 +73,22 @@ gotchas:
         Transit Gateway pone una interfaz de red en esa subnet. El tráfico llega a todas las subnets de la AZ, pero
         solo los recursos en AZs con attachment pueden alcanzar el Transit Gateway. AWS recomienda habilitar
         varias AZs para disponibilidad. Incluí en el alta de cada spoke una subnet por cada AZ donde haya
-        workloads, y reservá subnets dedicadas al attachment.
+        workloads.
       en: >-
         When attaching a VPC you must enable one or more AZs by specifying exactly one subnet per AZ; the transit
         gateway places a network interface in that subnet. Traffic can reach all subnets in the AZ, but only
         resources in AZs with an attachment can reach the transit gateway. AWS recommends enabling multiple AZs for
-        availability. Include in each spoke's onboarding one subnet for every AZ that has workloads, and reserve
-        subnets dedicated to the attachment.
+        availability. Include in each spoke's onboarding one subnet for every AZ that has workloads.
     sources:
       - https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html
-    verified_at: 2026-10-24
+    verified_at: 2026-12-22
     roles: [hub]
     exams: [ANS-C01]
   - id: firewall-subnet-dedicated-same-az
     severity: networking
     title:
-      es: Un firewall endpoint no filtra el tráfico de su propia subnet, y usar el de otra AZ genera cargos entre zonas
-      en: A firewall endpoint can't filter its own subnet's traffic, and using another AZ's endpoint adds cross-zone charges
+      es: Un firewall endpoint no filtra el tráfico de su propia subnet, y usar el de otra AZ puede generar cargos entre zonas
+      en: A firewall endpoint can't filter its own subnet's traffic, and using another AZ's endpoint can add cross-zone charges
     body:
       es: >-
         Un firewall endpoint no puede filtrar el tráfico que entra o sale de la subnet donde vive, así que las
@@ -103,7 +102,7 @@ gotchas:
         route in the inspection VPC point to the endpoint in the same AZ.
     sources:
       - https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html
-    verified_at: 2026-10-24
+    verified_at: 2026-12-22
     roles: [inspection]
     exams: [ANS-C01]
   - id: tgw-and-firewall-hourly-charges

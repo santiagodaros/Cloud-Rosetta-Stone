@@ -46,19 +46,15 @@ gotchas:
         Azure elige la ruta por longest prefix match, y con un peering cada subnet recibe rutas de tipo "Virtual
         network peering" por cada espacio de direcciones de la VNet peereada. Si esa ruta es más específica que
         una UDR resumida (por ejemplo, una 10.0.0.0/8 hacia el firewall), Azure elige la del peering y el tráfico
-        no pasa por el NVA. Usá UDR con prefijos tan específicos como los del peering. Existe una capacidad en
-        preview, disablePeeringRoute, que suprime esas rutas, pero hoy el provider AzureRM no la soporta y hay
-        que usar AzAPI.
+        no pasa por el NVA. Usá UDR con prefijos tan específicos como los del peering. Existe una capacidad en preview, disablePeeringRoute, que suprime esas rutas, pero solo si el firewall/NVA está en la misma VNet que el origen (no sirve para spokes que apuntan al firewall del hub); además, el provider AzureRM no la soporta y hay que usar AzAPI.
       en: >-
         Azure picks routes by longest prefix match, and with a peering each subnet gets routes of type "Virtual
         network peering" for every address space of the peered VNet. If that route is more specific than a
         summarized UDR (for example, a 10.0.0.0/8 to the firewall), Azure picks the peering route and traffic
-        bypasses the NVA. Use UDRs with prefixes as specific as the peering's. A preview capability,
-        disablePeeringRoute, suppresses those routes, but the AzureRM provider doesn't support it today and you
-        have to use AzAPI.
+        bypasses the NVA. Use UDRs with prefixes as specific as the peering's. A preview capability, disablePeeringRoute, suppresses those routes, but only when the firewall/NVA is in the same VNet as the source (it doesn't help spokes pointing to the hub firewall); the AzureRM provider also doesn't support it, so you have to use AzAPI.
     sources:
       - https://learn.microsoft.com/azure/virtual-network/virtual-network-peering-overview
-    verified_at: 2026-10-24
+    verified_at: 2026-12-22
     roles: [routing]
     exams: [AZ-700]
   - id: firewall-subnet-name-size-no-nsg
@@ -92,17 +88,16 @@ gotchas:
       es: >-
         El peering del hub tiene que permitir gateway transit, el de cada spoke tiene que usar el gateway de la
         VNet remota, y todos los peerings tienen que permitir tráfico reenviado. Una VNet que usa un gateway remoto
-        no puede tener el suyo, porque una VNet puede tener un solo gateway. Si un spoke ya tiene gateway
+        no puede tener el suyo. Si un spoke ya tiene gateway
         propio, no puede usar el del hub. Definí los tres flags en la plantilla de alta de spoke.
       en: >-
         The hub's peering must allow gateway transit, each spoke's peering must use the remote virtual network's
-        gateway, and all peerings must allow forwarded traffic. A VNet that uses a remote gateway can't have its
-        own, because a VNet can have only one gateway. If a spoke already has its own gateway, it can't use the
+        gateway, and all peerings must allow forwarded traffic. A VNet that uses a remote gateway can't have its own. If a spoke already has its own gateway, it can't use the
         hub's. Set all three flags in the spoke onboarding template.
     sources:
       - https://learn.microsoft.com/azure/architecture/networking/architecture/hub-spoke
       - https://learn.microsoft.com/azure/virtual-network/virtual-network-peering-overview
-    verified_at: 2026-10-24
+    verified_at: 2026-12-22
     roles: [hub, routing]
     exams: [AZ-700]
   - id: firewall-hourly-fee-and-direct-peering
