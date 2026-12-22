@@ -255,7 +255,7 @@ if (check) process.exit(0);
 const changed =
   !previous ||
   Object.keys(out).length !== Object.keys(previous.prices).length ||
-  Object.entries(out).some(([id, e]) => previous.prices[id]?.unit_price !== e.unit_price || previous.prices[id]?.unit !== e.unit || previous.prices[id]?.source !== e.source);
+  Object.entries(out).some(([id, e]) => previous.prices[id]?.unit_price !== e.unit_price || previous.prices[id]?.unit !== e.unit || previous.prices[id]?.source !== e.source || (e.source === 'manual' && previous.prices[id]?.as_of !== e.as_of));
 const ageDays = previous ? (Date.now() - Date.parse(previous.generated_at)) / 86_400_000 : Infinity;
 if (!changed && ageDays < 28) {
   console.log('Sin cambios de precio: prices.json queda igual.');
