@@ -189,70 +189,70 @@ meters:
     label: { es: 'Cloud SQL PostgreSQL Enterprise, zonal (por vCPU)', en: 'Cloud SQL PostgreSQL Enterprise, zonal (per vCPU)' }
     unit: hour
     gcp: { service: Cloud SQL, description: 'Cloud SQL for PostgreSQL: Zonal - vCPU in Americas' }
-    manual: { unit_price: 0.0413, verified_at: 2026-10-06, source: 'https://cloud.google.com/sql/pricing' }
+    manual: { unit_price: 0.0413, verified_at: 2026-12-22, source: 'https://cloud.google.com/sql/pricing' }
     docs: https://cloud.google.com/sql/pricing
   - id: gcp-cloudsql-ram
     provider: gcp
     label: { es: 'Cloud SQL PostgreSQL Enterprise, zonal (por GiB de RAM)', en: 'Cloud SQL PostgreSQL Enterprise, zonal (per GiB of RAM)' }
     unit: hour
     gcp: { service: Cloud SQL, description: 'Cloud SQL for PostgreSQL: Zonal - RAM in Americas' }
-    manual: { unit_price: 0.007, verified_at: 2026-10-06, source: 'https://cloud.google.com/sql/pricing' }
+    manual: { unit_price: 0.007, verified_at: 2026-12-22, source: 'https://cloud.google.com/sql/pricing' }
     docs: https://cloud.google.com/sql/pricing
   - id: gcp-cloudsql-storage
     provider: gcp
     label: { es: 'Storage SSD de Cloud SQL, zonal (GiB)', en: 'Cloud SQL SSD storage, zonal (GiB)' }
     unit: gb-month
     gcp: { service: Cloud SQL, description: 'Cloud SQL for PostgreSQL: Zonal - Standard storage in Americas' }
-    manual: { unit_price: 0.17, verified_at: 2026-10-06, source: 'https://cloud.google.com/sql/pricing' }
+    manual: { unit_price: 0.17, verified_at: 2026-12-22, source: 'https://cloud.google.com/sql/pricing' }
     docs: https://cloud.google.com/sql/pricing
   - id: gcp-cloudsql-vcpu-ha
     provider: gcp
     label: { es: 'Cloud SQL PostgreSQL Enterprise, HA regional (por vCPU)', en: 'Cloud SQL PostgreSQL Enterprise, regional HA (per vCPU)' }
     unit: hour
     gcp: { service: Cloud SQL, description: 'Cloud SQL for PostgreSQL: Regional - vCPU in Americas' }
-    manual: { unit_price: 0.0826, verified_at: 2026-10-06, source: 'https://cloud.google.com/sql/pricing' }
+    manual: { unit_price: 0.0826, verified_at: 2026-12-22, source: 'https://cloud.google.com/sql/pricing' }
     docs: https://cloud.google.com/sql/pricing
   - id: gcp-cloudsql-ram-ha
     provider: gcp
     label: { es: 'Cloud SQL PostgreSQL Enterprise, HA regional (por GiB de RAM)', en: 'Cloud SQL PostgreSQL Enterprise, regional HA (per GiB of RAM)' }
     unit: hour
     gcp: { service: Cloud SQL, description: 'Cloud SQL for PostgreSQL: Regional - RAM in Americas' }
-    manual: { unit_price: 0.014, verified_at: 2026-10-06, source: 'https://cloud.google.com/sql/pricing' }
+    manual: { unit_price: 0.014, verified_at: 2026-12-22, source: 'https://cloud.google.com/sql/pricing' }
     docs: https://cloud.google.com/sql/pricing
   - id: gcp-cloudsql-storage-ha
     provider: gcp
     label: { es: 'Storage SSD de Cloud SQL, HA regional (GiB)', en: 'Cloud SQL SSD storage, regional HA (GiB)' }
     unit: gb-month
     gcp: { service: Cloud SQL, description: 'Cloud SQL for PostgreSQL: Regional - Standard storage in Americas' }
-    manual: { unit_price: 0.34, verified_at: 2026-10-06, source: 'https://cloud.google.com/sql/pricing' }
+    manual: { unit_price: 0.34, verified_at: 2026-12-22, source: 'https://cloud.google.com/sql/pricing' }
     docs: https://cloud.google.com/sql/pricing
   - id: gcp-dns-managed-zone
     provider: gcp
     label: { es: 'Zona administrada de Cloud DNS (privada o de forwarding)', en: 'Cloud DNS managed zone (private or forwarding)' }
     unit: month
     gcp: { service: Cloud DNS, description: ManagedZone }
-    manual: { unit_price: 0.2, verified_at: 2026-10-06, source: 'https://cloud.google.com/dns/pricing' }
+    manual: { unit_price: 0.2, verified_at: 2026-12-22, source: 'https://cloud.google.com/dns/pricing' }
     docs: https://cloud.google.com/dns/pricing
   - id: gcp-secret-active-version
     provider: gcp
     label: { es: 'Secret Manager — versión activa (por mes, tras el tier gratuito)', en: 'Secret Manager — active version (monthly, after the free tier)' }
     unit: month
     gcp: { service: Secret Manager, description: 'Active secret versions' }
-    manual: { unit_price: 0.06, verified_at: 2026-10-24, source: 'https://cloud.google.com/secret-manager/pricing' }
+    manual: { unit_price: 0.06, verified_at: 2026-12-22, source: 'https://cloud.google.com/secret-manager/pricing' }
     docs: https://cloud.google.com/secret-manager/pricing
   - id: gcp-nat-external-ip
     provider: gcp
     label: { es: 'IP externa usada por Cloud NAT', en: 'External IP address used by Cloud NAT' }
     unit: hour
     gcp: { service: Compute Engine, description: 'External IP addresses used by Cloud NAT' }
-    manual: { unit_price: 0.005, verified_at: 2026-10-24, source: 'https://cloud.google.com/vpc/network-pricing' }
+    manual: { unit_price: 0.005, verified_at: 2026-12-22, source: 'https://cloud.google.com/vpc/network-pricing' }
     docs: https://cloud.google.com/vpc/network-pricing
   - id: gcp-ngfw-endpoint
     provider: gcp
     label: { es: 'Cloud NGFW Enterprise — firewall endpoint (por hora)', en: 'Cloud NGFW Enterprise — firewall endpoint (hourly)' }
     unit: hour
     gcp: { service: Cloud NGFW, description: 'Cloud NGFW Enterprise endpoint deployment' }
-    manual: { unit_price: 1.75, verified_at: 2026-10-24, source: 'https://cloud.google.com/firewall/pricing' }
+    manual: { unit_price: 1.75, verified_at: 2026-12-22, source: 'https://cloud.google.com/firewall/pricing' }
     docs: https://cloud.google.com/firewall/pricing
 
   - id: gcp-global-forwarding-rule
@@ -260,7 +260,7 @@ meters:
     label: { es: 'Regla de reenvío global (por hora; tarifa de las primeras 5 reglas)', en: 'Global forwarding rule (hourly; first-5-rules rate)' }
     unit: hour
     gcp: { service: Compute Engine, description: 'Global forwarding rule' }
-    manual: { unit_price: 0.025, verified_at: 2026-10-24, source: 'https://cloud.google.com/load-balancing/pricing' }
+    manual: { unit_price: 0.025, verified_at: 2026-12-22, source: 'https://cloud.google.com/load-balancing/pricing' }
     docs: https://cloud.google.com/load-balancing/pricing
 
 floors:
