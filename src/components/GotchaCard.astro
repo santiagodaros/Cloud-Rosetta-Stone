@@ -63,7 +63,8 @@ const shortUrl = (u: string) => {
       aria-label={s.copyLink}
       title={s.copyLink}>🔗</button>
   </Heading>
-  <p class="text-sm leading-relaxed text-muted">{t(g.body, lang)}</p>
+  <p class="gc-body text-sm leading-relaxed text-muted">{t(g.body, lang)}</p>
+  <button type="button" class="gc-more" data-more={s.readMore} data-less={s.readLess} aria-expanded="false" data-pagefind-ignore hidden>{s.readMore}</button>
   <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs" data-pagefind-ignore>
     <ul class="flex flex-col gap-0.5">
       {
@@ -108,6 +109,23 @@ const shortUrl = (u: string) => {
 </article>
 
 <script>
+  // Se recorta solo lo que no entra; sin JavaScript la tarjeta se ve completa.
+  for (const body of document.querySelectorAll<HTMLElement>('.gc-body')) {
+    const btn = body.nextElementSibling as HTMLButtonElement;
+    body.classList.add('gc-clamp');
+    // En un contenedor oculto no hay altura que medir: se decide por el largo del texto.
+    const overflows = body.clientHeight ? body.scrollHeight > body.clientHeight + 4 : (body.textContent?.length ?? 0) > 220;
+    if (!overflows) {
+      body.classList.remove('gc-clamp');
+      continue;
+    }
+    btn.hidden = false;
+    btn.addEventListener('click', () => {
+      const open = !body.classList.toggle('gc-clamp');
+      btn.textContent = (open ? btn.dataset.less : btn.dataset.more) ?? '';
+      btn.setAttribute('aria-expanded', String(open));
+    });
+  }
   document.querySelectorAll<HTMLButtonElement>('.gotcha-link').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const url = `${location.origin}${location.pathname}#${btn.dataset.anchor}`;

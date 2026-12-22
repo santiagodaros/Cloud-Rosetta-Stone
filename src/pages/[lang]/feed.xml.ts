@@ -3,6 +3,7 @@ import { BRAND } from '../../lib/brand.ts';
 import { changelog, wordDiff } from '../../lib/changelog.ts';
 import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../lib/i18n.ts';
 import { href, patternHref } from '../../lib/paths.ts';
+import { publishedPatterns } from '../../lib/site.ts';
 
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
@@ -17,7 +18,8 @@ export const GET: APIRoute = ({ params, site }) => {
   const s = ui(lang);
   const abs = (path: string) => new URL(path, site ?? BRAND.site).href;
   const changesUrl = abs(href(`${lang}/changes/`));
-  const events = changelog().slice(0, MAX_ENTRIES);
+  const published = new Set(publishedPatterns.map((b) => b.pattern.id));
+  const events = changelog().filter((e) => published.has(e.pattern)).slice(0, MAX_ENTRIES);
   const updated = events[0] ? `${events[0].date}T00:00:00Z` : new Date().toISOString();
 
   const entries = events.map((e) => {

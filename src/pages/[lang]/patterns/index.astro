@@ -24,6 +24,7 @@ const rows = publishedPatterns.map(({ pattern, implementations }) => {
     title: t(pattern.title, lang),
     summary: t(pattern.summary, lang),
     tags: pattern.tags,
+    flow: pattern.roles.filter((r) => r.kind === 'capability').map((r) => t(r.label, lang)),
     per,
     total: Object.values(per).reduce((a, b) => a + b, 0),
     trip: Object.fromEntries(PROVIDERS.map((p) => [p, (implementations[p]?.gotchas ?? []).reduce((m, g) => m + sevW(g.severity), 0)])),
@@ -77,6 +78,7 @@ const tags = [...new Set(rows.flatMap((r) => r.tags))].sort();
             <span class="flex flex-wrap gap-1.5">{r.tags.slice(0, 3).map((tg) => <span class="lc-chip">{tg}</span>)}</span>
             <span class="pl-title">{r.title}</span>
             <span class="pl-sum">{r.summary}</span>
+            <span class="pl-flow">{r.flow.map((f) => <span>{f}</span>)}</span>
             <span class="pl-k">{s.plGotchas}</span>
             <span class="pl-bars">
               {PROVIDERS.map((p) => (

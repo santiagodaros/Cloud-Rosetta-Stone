@@ -5,6 +5,7 @@ import ExamStatus from '../../../components/ExamStatus.astro';
 import GotchaCard from '../../../components/GotchaCard.astro';
 import { LOCALES, PROVIDER_META, t, ui, type Locale } from '../../../lib/i18n.ts';
 import { examsHref, patternHref, practiceHref } from '../../../lib/paths.ts';
+import { SEVERITIES } from '../../../lib/schema.ts';
 import { examStatus } from '../../../lib/content.ts';
 import { examsByCode, gotchasForExam, site, type GotchaEntry } from '../../../lib/site.ts';
 
@@ -21,6 +22,8 @@ const status = examStatus(exam);
 
 const byPattern = new Map<string, GotchaEntry[]>();
 for (const e of entries) byPattern.set(e.pattern.id, [...(byPattern.get(e.pattern.id) ?? []), e]);
+// En qué se concentran las trampas de este examen.
+const bySeverity = SEVERITIES.map((sev) => ({ sev, n: entries.filter((e) => e.gotcha.severity === sev).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
 const newIssue = `${BRAND.repo}/issues/new?title=${encodeURIComponent(`[gotcha] ${exam.code}: `)}`;
 ---
 
@@ -65,6 +68,17 @@ const newIssue = `${BRAND.repo}/issues/new?title=${encodeURIComponent(`[gotcha] 
       </p>
     ) : (
       <div class="flex max-w-3xl flex-col gap-8">
+        <figure class="cb">
+          <ul>
+            {bySeverity.map((x) => (
+              <li class="cb-wide" style={`--cb: var(--c-sev-${x.sev})`}>
+                <span class="cb-p">{s.severity[x.sev]}</span>
+                <span class="cb-track"><span class="cb-bar" style={`width: ${(x.n / bySeverity[0]!.n) * 100}%`} /></span>
+                <span class="cb-v">{x.n}</span>
+              </li>
+            ))}
+          </ul>
+        </figure>
         {[...byPattern.values()].map((list) => (
           <section>
             <h2 class="mb-3 text-lg font-semibold">
