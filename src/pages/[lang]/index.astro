@@ -1,4 +1,6 @@
 ---
+import { ALIASES } from '../../lib/aliases.ts';
+import { capabilityUsage } from '../../lib/site.ts';
 import { BRAND } from '../../lib/brand.ts';
 import Diagram from '../../components/Diagram.astro';
 import { layoutPattern, nodeContents } from '../../lib/diagram.ts';
@@ -78,6 +80,10 @@ const pocket = ribbon.slice(0, 4);
 // Traductor rápido: el diccionario entero, compacto, para buscar en el cliente.
 const qtData = site.capabilities.map((c) => ({
   id: c.id,
+  alias: ALIASES[c.id] ?? [],
+  traps: capabilityUsage(c.id).flatMap(({ pattern, traps }) =>
+    traps.map(({ provider, gotcha }) => ({ p: provider, t: t(gotcha.title, lang), href: `${patternHref(lang, pattern.id, 'all')}#${provider}-${gotcha.id}` })),
+  ),
   name: t(c.name, lang),
   p: Object.fromEntries(
     PROVIDERS.map((p) => {
@@ -171,6 +177,11 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
       <a class="lc-btn" href="#patterns">{h.cta}</a>
       <a class="lc-link" href={capabilitiesHref(lang)}>{h.secondary} <i set:html={chev} /></a>
     </div>
+    {!allGotchas.some((g) => g.gotcha.verified_by) && (
+      <p class="mx-auto mt-4 max-w-xl text-center text-xs text-muted">
+        {ui(lang).betaNote} <a href={href(`${lang}/methodology/`)}>{ui(lang).betaLink}</a>
+      </p>
+    )}
 
     <figure class="home-fig">
       <figcaption class="home-fig-cap">
@@ -208,10 +219,11 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
           <p class="home-qt-name"><b></b><a class="lc-link"><span>{h.qtOpen}</span> <i set:html={chev} /></a></p>
           <div class="home-qt-cols"></div>
           <p class="home-qt-cav"><b>{h.qtBreaks}:</b> <span></span></p>
+          <div class="home-qt-traps"><b>{ui(lang).qtTraps}:</b><ul></ul></div>
           <p class="home-qt-also"><span>{h.qtAlso}</span></p>
         </article>
       </template>
-      <script is:inline type="application/json" id="qt-data" set:html={JSON.stringify({ items: qtData, gap: h.qtGap, empty: h.qtEmpty, names: Object.fromEntries(PROVIDERS.map((p) => [p, PROVIDER_META[p].short])) }).replace(/</g, '\\u003c')} />
+      <script is:inline type="application/json" id="qt-data" set:html={JSON.stringify({ items: qtData, gap: h.qtGap, empty: h.qtEmpty, searchAll: ui(lang).searchAll, searchHref: href(`${lang}/search/`), names: Object.fromEntries(PROVIDERS.map((p) => [p, PROVIDER_META[p].short])) }).replace(/</g, '\\u003c')} />
     </section>
 
     {
@@ -700,6 +712,17 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   }
   .home-qt-out :global(.home-qt-cav b) {
     color: var(--c-text);
+  }
+  .home-qt-out :global(.home-qt-traps) {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  .home-qt-out :global(.home-qt-traps ul) {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+  .home-qt-out :global(.home-qt-traps li) {
+    padding: 2px 0;
   }
   .home-qt-out :global(.home-qt-also) {
     display: flex;
@@ -1272,11 +1295,13 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
   sortRows();
 
   // Traductor rápido.
-  type QtItem = { id: string; name: string; p: Record<string, string[] | null>; gap: Record<string, string | null>; caveat: string | null };
+  type QtItem = { alias: string[]; traps: { p: string; t: string; href: string }[]; id: string; name: string; p: Record<string, string[] | null>; gap: Record<string, string | null>; caveat: string | null };
   const qt = JSON.parse(document.getElementById('qt-data')?.textContent ?? 'null') as {
     items: QtItem[];
     gap: string;
     empty: string;
+    searchAll: string;
+    searchHref: string;
     names: Record<string, string>;
   } | null;
   const qtIn = document.getElementById('qt-in') as HTMLInputElement | null;
@@ -1302,6 +1327,11 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
         const sc = n === q || short === q ? 100 : short.startsWith(q) || n.startsWith(q) ? 70 - Math.min(short.length - q.length, 19) : n.includes(q) ? 40 : 0;
         if (sc > best) best = sc + (prov === document.documentElement.dataset.origin ? 1 : 0);
       }
+    for (const a of it.alias) {
+      const n = norm(a);
+      if (n === q) best = Math.max(best, 95);
+      else if (q.length > 2 && n.startsWith(q)) best = Math.max(best, 45);
+    }
     const nn = norm(it.name);
     if (nn === q) best = Math.max(best, 90);
     else if (nn.includes(q)) best = Math.max(best, 40);
@@ -1315,7 +1345,12 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     if (!item) {
       const p = document.createElement('p');
       p.className = 'home-qt-empty';
-      p.textContent = qt.empty;
+      p.textContent = `${qt.empty} `;
+      const all = document.createElement('a');
+      all.className = 'lc-link';
+      all.href = `${qt.searchHref}?q=${encodeURIComponent(qtIn?.value.trim() ?? '')}`;
+      all.textContent = qt.searchAll;
+      p.append(all);
       qtOut.append(p);
       return;
     }
@@ -1340,6 +1375,20 @@ const chev = '<svg class="lc-chev" viewBox="0 0 24 24" aria-hidden="true"><path 
     const cav = card.querySelector<HTMLElement>('.home-qt-cav')!;
     if (item.caveat) cav.querySelector('span')!.textContent = item.caveat;
     else cav.remove();
+    // Las trampas de las nubes a las que se va, no de la que ya se conoce.
+    const trapsEl = card.querySelector<HTMLElement>('.home-qt-traps')!;
+    const away = item.traps.filter((x) => x.p !== o);
+    const traps = order.flatMap((prov) => away.filter((x) => x.p === prov).slice(0, 1)).slice(0, 3);
+    for (const x of traps) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.className = 'lc-link';
+      a.href = x.href;
+      a.textContent = `${qt.names[x.p]}: ${x.t}`;
+      li.append(a);
+      trapsEl.querySelector('ul')!.append(li);
+    }
+    if (!traps.length) trapsEl.remove();
     const alsoEl = card.querySelector<HTMLElement>('.home-qt-also')!;
     if (also.length) {
       for (const a of also) {

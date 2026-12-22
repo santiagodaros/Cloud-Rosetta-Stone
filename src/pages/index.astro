@@ -1,8 +1,13 @@
 ---
+// Raíz: elige idioma en el navegador (preferencia guardada o idioma del visitante). Sin JavaScript va a español.
+// Meta refresh y script porque el sitio es 100% estático.
 import { BRAND } from '../lib/brand.ts';
-// Raíz → español (idioma primario). Meta refresh porque el sitio es 100% estático.
+import { ui } from '../lib/i18n.ts';
 import { homeHref } from '../lib/paths.ts';
-const target = homeHref('es');
+const es = homeHref('es');
+const en = homeHref('en');
+const s = ui('es');
+const image = new URL('og/es/home.png', Astro.site).href;
 ---
 
 <!doctype html>
@@ -11,11 +16,25 @@ const target = homeHref('es');
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{BRAND.name}</title>
-    <meta http-equiv="refresh" content={`0; url=${target}`} />
-    <link rel="canonical" href={target} />
+    <meta name="description" content={s.tagline} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={BRAND.name} />
+    <meta property="og:description" content={s.tagline} />
+    <meta property="og:url" content={new URL('/', Astro.site).href} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href={es} />
+    <script is:inline define:vars={{ es, en }}>
+      let saved = null;
+      try { saved = localStorage.getItem('letra-chica:lang'); } catch { /* sin storage: decide el navegador */ }
+      const first = (navigator.languages && navigator.languages[0]) || navigator.language || 'es';
+      location.replace((saved || (/^es/i.test(first) ? 'es' : 'en')) === 'en' ? en : es);
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0; url=${es}`} /></noscript>
     <style>body { background: #f7f8fa; font-family: system-ui, sans-serif; } @media (prefers-color-scheme: dark) { body { background: #0d1117; color: #e6edf3; } }</style>
   </head>
   <body>
-    <p><a href={target}>{BRAND.name} →</a></p>
+    <p><a href={es}>{BRAND.name} en español →</a></p>
+    <p><a href={en} lang="en">{BRAND.name} in English →</a></p>
   </body>
 </html>

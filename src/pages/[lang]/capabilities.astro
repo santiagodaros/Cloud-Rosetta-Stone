@@ -1,4 +1,7 @@
 ---
+import { ALIASES } from '../../lib/aliases.ts';
+import { capabilityUsage } from '../../lib/site.ts';
+import { patternHref } from '../../lib/paths.ts';
 import Figure from '../../components/Figure.astro';
 import { loadFigures } from '../../lib/figures.ts';
 import { BRAND } from '../../lib/brand.ts';
@@ -18,7 +21,7 @@ const figures = loadFigures().capabilities;
 const caps = [...site.capabilities].sort((a, b) => a.category.localeCompare(b.category) || t(a.name, lang).localeCompare(t(b.name, lang)));
 const cats = [...new Set(caps.map((c) => c.category))].map((c) => ({ id: c, n: caps.filter((x) => x.category === c).length }));
 const searchText = (cap: (typeof caps)[number]) =>
-  [t(cap.name, lang), t(cap.description, lang), ...PROVIDERS.flatMap((p) => { const e = cap.providers[p]; return 'services' in e ? e.services.map((x) => t(x.service, lang)) : []; })].join(' ');
+  [t(cap.name, lang), t(cap.description, lang), ...PROVIDERS.flatMap((p) => { const e = cap.providers[p]; return 'services' in e ? e.services.map((x) => t(x.service, lang)) : []; }), ...(ALIASES[cap.id] ?? [])].join(' ');
 ---
 
 <Base lang={lang} title={`${s.dictionary} — ${BRAND.name}`} description={
@@ -90,6 +93,14 @@ const searchText = (cap: (typeof caps)[number]) =>
                 </div>
               ))}
             </div>
+          )}
+          {capabilityUsage(cap.id).length > 0 && (
+            <p class="border-t border-line px-4 py-2 text-sm" data-pagefind-ignore>
+              <span class="font-semibold">{s.usedIn}: </span>
+              {capabilityUsage(cap.id).map(({ pattern, traps }, i) => (
+                <>{i > 0 && ' · '}<a class="inline-flex min-h-6 items-center" href={patternHref(lang, pattern.id, 'all')}>{t(pattern.title, lang)} ({traps.length})</a></>
+              ))}
+            </p>
           )}
           {cap.caveats.length > 0 && (
             <div class="dx-cav border-t border-line p-4 text-sm">

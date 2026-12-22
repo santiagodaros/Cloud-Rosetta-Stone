@@ -7,9 +7,15 @@ describe('maskProviderTerms', () => {
     expect(maskProviderTerms('En Azure, Service Bus usa peek-lock; en AWS, SQS usa visibility timeout.')).toBe(
       `En ${MASK}, ${MASK} usa peek-lock; en ${MASK}, ${MASK} usa visibility timeout.`,
     );
-    expect(maskProviderTerms('Deny por aws:SourceVpce y s3:PutObject')).toBe(`Deny por ${MASK}:SourceVpce y ${MASK}:PutObject`);
+    expect(maskProviderTerms('Deny por aws:SourceVpce y s3:PutObject')).toBe(`Deny por ${MASK}:${MASK} y ${MASK}:PutObject`);
     expect(maskProviderTerms('api@proyecto.iam.gserviceaccount.com')).toBe(MASK);
     expect(maskProviderTerms('azure_pg_admin y google_sql_user')).toBe(`${MASK} y ${MASK}`);
+  });
+
+  it('tapa identificadores que solo existen en una nube', () => {
+    for (const id of ['rds_iam', 'rds-db', 'AADSTS70021', 'pgaadauth_create_principal', 'roles/run.invoker', 'ReportBatchItemFailures', 'attribute_condition', 'ExpressRoute']) {
+      expect(maskProviderTerms(`usa ${id} acá`), id).toBe(`usa ${MASK} acá`);
+    }
   });
 
   it('no confunde palabras en español con productos', () => {

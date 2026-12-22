@@ -10,6 +10,19 @@ export const site = loadContentOrThrow();
 
 export const publishedPatterns = site.patterns.filter((p) => p.pattern.status === 'published');
 
+/** Patrones publicados donde una capability cumple un rol, con sus advertencias (las de seguridad e IAM primero). */
+export function capabilityUsage(capability: string) {
+  return publishedPatterns.flatMap(({ pattern, implementations }) => {
+    const roles = new Set(pattern.roles.flatMap((r) => (r.kind === 'capability' && r.capability === capability ? [r.id] : [])));
+    if (!roles.size) return [];
+    const weight = (sev: string) => (sev === 'security' || sev === 'iam' ? 0 : 1);
+    const traps = (['azure', 'aws', 'gcp'] as const)
+      .flatMap((provider) => (implementations[provider]?.gotchas ?? []).filter((g) => g.roles.some((r) => roles.has(r))).map((gotcha) => ({ provider, gotcha })))
+      .sort((a, b) => weight(a.gotcha.severity) - weight(b.gotcha.severity));
+    return [{ pattern, traps }];
+  });
+}
+
 /** Vistas de comparación: todos los pares ordenados + "all" (las tres nubes). */
 export const VIEWS: { id: string; providers: Provider[] }[] = [
   ...PROVIDERS.flatMap((a) => PROVIDERS.filter((b) => b !== a).map((b) => ({ id: `${a}-vs-${b}`, providers: [a, b] }))),
