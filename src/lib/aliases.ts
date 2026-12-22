@@ -1,0 +1,21 @@
+/** Cómo se le dice en la práctica a cada capability (siglas y nombres sueltos), para los buscadores. */
+export const ALIASES: Record<string, string[]> = {
+  'virtual-network': ['vnet', 'vpc', 'red virtual'],
+  'network-filtering': ['nsg', 'security group', 'nacl', 'reglas de firewall'],
+  'managed-kubernetes': ['aks', 'eks', 'gke', 'kubernetes', 'k8s'],
+  'workload-identity': ['managed identity', 'iam role', 'service account'],
+  'access-control': ['rbac', 'iam', 'roles'],
+  'secrets-store': ['key vault', 'secrets', 'secretos'],
+  'key-management': ['kms', 'claves de cifrado'],
+  'message-queue': ['sqs', 'service bus', 'queue', 'cola'],
+  'nat-egress': ['nat gateway', 'cloud nat'],
+  'private-service-access': ['private link', 'private endpoint', 'vpc endpoint', 'psc'],
+  'governance-guardrails': ['scp', 'azure policy', 'org policy'],
+  'object-storage': ['s3', 'blob', 'gcs', 'bucket'],
+  'event-driven-compute': ['lambda', 'functions', 'azure functions', 'cloud functions', 'serverless'],
+  'container-platform': ['container apps', 'aca', 'fargate', 'ecs', 'cloud run'],
+  'managed-postgres': ['rds', 'cloud sql', 'postgres'],
+  'cdn-edge': ['cloudfront', 'front door', 'cdn'],
+  'private-dns': ['route 53', 'dns privado'],
+  'api-management': ['apim', 'api gateway', 'apigee'],
+};

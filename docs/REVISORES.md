@@ -1,6 +1,6 @@
 # Guía para revisores de nube
 
-Letra Chica vale lo que vale su verificación. Hoy los gotchas los verifica solo el mantenedor, y la pre-verificación
+Nube a Nube vale lo que vale su verificación. Hoy los gotchas los verifica solo el mantenedor, y la pre-verificación
 automática encontró que cerca de un tercio tenía alguna afirmación que su fuente no respaldaba
 ([`PRE-VERIFICACION.md`](./PRE-VERIFICACION.md)). Un revisor es la segunda mirada que falta, sobre todo en AWS y GCP.
 

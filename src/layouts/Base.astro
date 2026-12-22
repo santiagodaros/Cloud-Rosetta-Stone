@@ -93,6 +93,7 @@ const section = groupOf(page);
     <script is:inline>
       // "Mi nube" (F4-09) se aplica antes de pintar para que las notas no parpadeen.
       try {
+        localStorage.setItem('letra-chica:lang', document.documentElement.lang);
         const o = localStorage.getItem('letra-chica:origin');
         if (o === 'azure' || o === 'aws' || o === 'gcp') document.documentElement.dataset.origin = o;
         const th = localStorage.getItem('letra-chica:theme');
